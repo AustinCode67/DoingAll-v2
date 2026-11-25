@@ -248,13 +248,15 @@ export interface Report {
 // ---------------------------------------------------------------------------
 
 /**
- * Every AI answer. `source` is "ai" when the model's output passed the strict schema, or
- * "template" when a deterministic rule-based result was used instead (AI disabled, daily cap
- * reached, model unavailable, or invalid output twice). Both satisfy the same schema.
+ * Every AI-route answer. `source` says honestly who produced the result:
+ *  - "ai": the model's output passed the strict schema (and the code clean-up).
+ *  - "rules": deterministic rules produced it (AI off, budget used, model failed, or the
+ *    operation is rule-based by design). Both satisfy the same schema.
+ * The UI shows SOURCE_LABEL[source] ("AI-generated" / "Rule-based"), see shared/ai-labels.ts.
  */
 export interface AiResponse<T> {
-  source: 'ai' | 'template';
-  /** Short calm explanation shown when source is "template". */
+  source: 'ai' | 'rules';
+  /** Short plain explanation (e.g. why rules were used, or how a hybrid result was made). */
   notice: string | null;
   result: T;
   /** Estimated Workers AI neurons the user has left today (UTC day). */

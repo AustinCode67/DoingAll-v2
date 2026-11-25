@@ -1,7 +1,7 @@
 // Opt-in, USES REAL NEURONS: `npm.cmd run ai:eval`.
 // Compares Workers AI models on the four DoingAll operations through the exact production code
 // path (attemptModel: same prompts, same strict schemas, one retry on malformed output).
-// Settings (PowerShell):  $env:AI_EVAL_RUNS = "1"; $env:AI_EVAL_MODELS = "all"  (or a comma list of model ids)
+// Settings (PowerShell):  $env:AI_EVAL_SUITE = "models"; $env:AI_EVAL_RUNS = "1"; $env:AI_EVAL_MODELS = "all"  (or a comma list of model ids)
 // Results: test-results/ai-eval/<time>.json (ignored by git) + a summary in the console.
 import { appendFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -58,7 +58,7 @@ const modelArg = process.env.AI_EVAL_MODELS ?? 'all';
 const models = modelArg === 'all' ? Object.keys(MODELS) : modelArg.split(',').map((m) => m.trim());
 const ops = (process.env.AI_EVAL_OPS ?? 'suggest,refine,analyze,recommendations').split(',') as AiOperation[];
 
-describe('Workers AI model evaluation (real calls)', () => {
+describe.skipIf(process.env.AI_EVAL_SUITE !== 'models')('Workers AI model evaluation (real calls)', () => {
   it(`runs ${runs} x ${ops.length} operations x ${models.length} models`, async () => {
     expect(models.filter((m) => !MODELS[m])).toEqual([]); // every requested model is known
     // Progress and results are written after EVERY call (Vitest holds console output until the

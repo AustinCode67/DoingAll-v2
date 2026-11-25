@@ -109,6 +109,20 @@ Progress is computed from the linked tasks' current status: `NOT_STARTED`, `IN_P
 
 `inviteUrl` is `<APP_ORIGIN>/join#token=…`. The token is in the URL **fragment**, which browsers never send to servers, so it stays out of access logs and `Referer` headers.
 
+## AI (`.../organizations/:orgId/ai/...`, OWNER/ADMIN, 6/min per user)
+
+Every answer: `{ source: "ai" | "rules", notice, result, neuronsRemainingToday }`. `source` says honestly who produced `result`. The UI shows it as **"AI-generated"** or **"Rule-based"** (`shared/ai-labels.ts`). Nothing here saves data: results are drafts the user reviews and saves through the normal API.
+
+| Route | Body | Produced by | Result |
+|---|---|---|---|
+| `POST /suggest-workflow` | `{goal}` (5–600 chars) | granite; rules if AI is off, over budget or fails | `{name, description, steps[3–8]}` |
+| `POST /refine-workflow` | `{instruction, workflow}` | **rules only** (granite failed the automatic checks: 3/21) | `{name, description, steps[1–20]}`; `notice` lists what changed |
+| `POST /analyze-workflow` | `{workflow}` | **hybrid**: rule checks find the issues (due-day ordering, later step due on day 0, near-duplicates, missing dates, priority mix, vague steps, no review, crowded days); granite only writes the summary and wording. Rules-only if AI is off or fails | `{summary, readiness, issues[≤8]}` |
+| `POST /business-recommendations` | none (uses the 13 metrics) | granite + code clean-up (invented deadlines and filler about healthy metrics removed); rules if AI is off or fails | `{summary, recommendations[≤5] + evidenceValue}` |
+| `GET /api/v1/ai/usage` | none | none | `{neuronsUsedToday, neuronBudget, neuronsRemainingToday, callsToday, resetsAt, aiAvailable}` |
+
+Budgets: 300 neurons/day per user, 150 per demo user, 5,000 global (UTC day, worst case reserved before each call). See [FREE-TIER.md](FREE-TIER.md).
+
 ## Scheduled
 
 Cron `17 */6 * * *` runs `SELECT * FROM cleanup_expired()` (one statement).

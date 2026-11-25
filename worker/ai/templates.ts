@@ -130,22 +130,56 @@ function tidy(steps: AiStep[]): AiStep[] {
   return out;
 }
 
-const scaleDays = (d: number | null | undefined, factor: number) => (d === null || d === undefined ? null : Math.min(365, Math.max(0, Math.round(d * factor))));
 const RAISE: Record<AiStep['priority'], AiStep['priority']> = { LOW: 'MEDIUM', MEDIUM: 'HIGH', HIGH: 'URGENT', URGENT: 'URGENT' };
 
+const clampDays = (d: number) => Math.min(365, Math.max(0, Math.round(d)));
+const mapDays = (steps: AiStep[], fn: (d: number) => number) => steps.map((s) => ({ ...s, dueInDays: s.dueInDays === null || s.dueInDays === undefined ? null : clampDays(fn(s.dueInDays)) }));
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** Index of the step an instruction refers to ("the interview step" -> "Interview candidates"). */
+function findStep(steps: AiStep[], phrase: string): number {
+  const words = phrase.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3);
+  if (words.length === 0) return -1;
+  const titles = steps.map((s) => s.title.toLowerCase());
+  const all = titles.findIndex((t) => words.every((w) => t.includes(w)));
+  return all !== -1 ? all : titles.findIndex((t) => words.some((w) => t.includes(w)));
+}
+
 export function refineTemplate(input: { instruction: string; workflow: AiDraft }): { draft: AiDraft; applied: string[] } {
-  const ask = input.instruction.toLowerCase();
-  let steps = input.workflow.steps.map((s) => ({ ...s, dueInDays: s.dueInDays ?? null }));
+  const raw = input.instruction;
+  const ask = raw.toLowerCase();
+  let steps: AiStep[] = input.workflow.steps.map((s) => ({ ...s, dueInDays: s.dueInDays ?? null }));
   const applied: string[] = [];
   const lastDue = () => Math.max(0, ...steps.map((s) => s.dueInDays ?? 0));
 
-  if (/\b(faster|quicker|shorter|speed|sooner|tighter|tight|asap|rush)\b/.test(ask)) {
-    steps = steps.map((s) => ({ ...s, dueInDays: scaleDays(s.dueInDays, 0.7) }));
+  // 1. Timing: exact numeric rules first, then the general "faster"/"more time" fallback.
+  const pct = /(\d{1,3})\s*(?:%|percent)\s*(shorter|faster|quicker|sooner|less|longer|slower|more)/.exec(ask);
+  const days = /(\d{1,3})\s+days?\s+(later|longer|earlier|sooner)/.exec(ask);
+  if (pct) {
+    const p = Number(pct[1]) / 100;
+    const shorter = /shorter|faster|quicker|sooner|less/.test(pct[2]!);
+    steps = mapDays(steps, (d) => d * (shorter ? 1 - p : 1 + p));
+    applied.push(`made every due date ${pct[1]}% ${shorter ? 'earlier' : 'later'}`);
+  } else if (days) {
+    const n = Number(days[1]);
+    const later = days[2] === 'later' || days[2] === 'longer';
+    steps = mapDays(steps, (d) => d + (later ? n : -n));
+    applied.push(`moved every due date ${n} day${n === 1 ? '' : 's'} ${later ? 'later' : 'earlier'}`);
+  } else if (/\b(halve|half)\b/.test(ask)) {
+    steps = mapDays(steps, (d) => d / 2);
+    applied.push('halved every due date');
+  } else if (/\bdouble\b/.test(ask)) {
+    steps = mapDays(steps, (d) => d * 2);
+    applied.push('doubled every due date');
+  } else if (/\b(faster|quicker|shorter|speed|sooner|tighter|tight|asap|rush)\b/.test(ask)) {
+    steps = mapDays(steps, (d) => d * 0.7);
     applied.push('shortened the due dates by about 30%');
   } else if (/\b(more time|slower|longer|extend|relax|less rushed)\b/.test(ask)) {
-    steps = steps.map((s) => ({ ...s, dueInDays: scaleDays(s.dueInDays, 1.3) }));
+    steps = mapDays(steps, (d) => d * 1.3);
     applied.push('extended the due dates by about 30%');
   }
+
+  // 2. Removing steps.
   const removeN = /\b(remove|delete|drop)\s+step\s+(\d{1,2})\b/.exec(ask);
   if (removeN && steps.length > 1) {
     const index = Number(removeN[2]) - 1;
@@ -157,16 +191,51 @@ export function refineTemplate(input: { instruction: string; workflow: AiDraft }
     steps.pop();
     applied.push('removed the last step');
   }
-  if (/\b(review|approv\w*|sign[- ]?off|quality check)\b/.test(ask) && !steps.some((s) => /review|approv|sign[- ]?off/i.test(s.title)) && steps.length < 20) {
+
+  // 3. Adding a step at a stated position ("add a X step before/after Y", "as the first step", "at the end").
+  // String.raw keeps the backslashes: in a plain string or template, "\s" silently becomes "s".
+  const add = String.raw`(?:add|insert|include)\s+(?:an?\s+|the\s+|one\s+)?(?:new\s+)?(.{2,60}?)\s+step`;
+  const relative = new RegExp(String.raw`${add}\s+(?:(?:right|just|immediately|directly)\s+)?(before|after)\s+(?:the\s+)?(.{2,60}?)(?:\s+step)?(?=\s*(?:[,.;!]|\band\b|$))`, 'i').exec(raw);
+  const first = new RegExp(String.raw`${add}\s+(?:as\s+the\s+(?:very\s+)?first\s+step|at\s+the\s+(?:very\s+)?(?:start|beginning))`, 'i').exec(raw);
+  const last = new RegExp(String.raw`${add}\s+(?:as\s+the\s+(?:very\s+)?(?:last|final)\s+step|at\s+the\s+(?:very\s+)?end)`, 'i').exec(raw);
+  let inserted = false;
+  if (steps.length < 20 && (relative || first || last)) {
+    const match = (relative ?? first ?? last)!;
+    const phrase = match[1]!.trim().replace(/\s+/g, ' ');
+    let at = -1;
+    if (relative) {
+      const target = findStep(steps, relative[3]!);
+      if (target !== -1) at = relative[2]!.toLowerCase() === 'before' ? target : target + 1;
+    } else {
+      at = first ? 0 : steps.length;
+    }
+    if (at !== -1) {
+      const prev = steps[at - 1]?.dueInDays ?? null;
+      const next = steps[at]?.dueInDays ?? null;
+      steps.splice(at, 0, {
+        title: clip(capitalize(phrase), 180),
+        description: clip(`Complete the ${phrase.toLowerCase()} before moving on to the next step.`, 2000),
+        priority: 'MEDIUM',
+        dueInDays: prev ?? (next === null ? null : 0),
+      });
+      applied.push(`added "${capitalize(phrase)}" as step ${at + 1}`);
+      inserted = true;
+    }
+  }
+
+  // 4. Common additions, only when no positioned step was requested.
+  if (!inserted && /\b(review|approv\w*|sign[- ]?off|quality check)\b/.test(ask) && !steps.some((s) => /review|approv|sign[- ]?off/i.test(s.title)) && steps.length < 20) {
     const at = Math.max(steps.length - 1, 0);
     const before = steps[at - 1]?.dueInDays ?? 0;
     steps.splice(at, 0, { title: 'Review and approve', description: 'Check the work so far against the goal and approve it before the final step.', priority: 'MEDIUM', dueInDays: Math.min(365, before + 1) });
     applied.push('added a review and approval step');
   }
-  if (/\b(follow[- ]?up)\b/.test(ask) && !steps.some((s) => /follow[- ]?up/i.test(s.title)) && steps.length < 20) {
+  if (!inserted && /\b(follow[- ]?up)\b/.test(ask) && !steps.some((s) => /follow[- ]?up/i.test(s.title)) && steps.length < 20) {
     steps.push({ title: 'Follow up', description: 'Contact the people involved to confirm the outcome and agree next steps.', priority: 'LOW', dueInDays: Math.min(365, lastDue() + 3) });
     applied.push('added a follow-up step');
   }
+
+  // 5. Priority and simplification.
   if (/\b(urgent|high priority|prioriti[sz]e|important)\b/.test(ask)) {
     steps = steps.map((s, i) => (i < Math.ceil(steps.length / 2) ? { ...s, priority: RAISE[s.priority] } : s));
     applied.push('raised the priority of the first half of the steps');
@@ -179,20 +248,52 @@ export function refineTemplate(input: { instruction: string; workflow: AiDraft }
   return { draft: { name: input.workflow.name, description: input.workflow.description, steps: tidy(steps) }, applied };
 }
 
-export function analyzeTemplate(workflow: AiDraft): Analysis {
+/** Looser than titleKey: ignores punctuation and a plural "s", to catch near-duplicate steps. */
+const looseKey = (title: string) => titleKey(title).replace(/[^\p{L}\p{N} ]/gu, '').replace(/s\b/g, '').replace(/\s+/g, ' ').trim();
+
+/**
+ * HARD findings: objective checks that are always correct. In the hybrid analyze these are the
+ * issues; the model only words them.
+ */
+export function hardFindings(workflow: AiDraft): Analysis['issues'] {
   const steps = workflow.steps;
   const issues: Analysis['issues'] = [];
   const dated = steps.filter((s) => s.dueInDays !== null && s.dueInDays !== undefined);
-
   if (dated.length === 0) {
     issues.push({ category: 'DEADLINE', severity: 'MEDIUM', stepNumber: null, title: 'No due dates are set', explanation: 'None of the steps has a due date, so nobody can tell whether the workflow is on time.', recommendation: 'Give each step a due-in-days value relative to the launch date.' });
   }
+  // Ordering: a step due earlier than the step before it.
+  const ordering = new Set<number>();
   steps.forEach((s, i) => {
     const prev = steps[i - 1]?.dueInDays;
-    if (i > 0 && prev !== null && prev !== undefined && s.dueInDays !== null && s.dueInDays !== undefined && s.dueInDays < prev && issues.length < 8) {
+    if (i > 0 && prev !== null && prev !== undefined && s.dueInDays !== null && s.dueInDays !== undefined && s.dueInDays < prev) {
+      ordering.add(i);
       issues.push({ category: 'DEADLINE', severity: 'MEDIUM', stepNumber: i + 1, title: `Step ${i + 1} is due before step ${i}`, explanation: `"${clip(s.title, 80)}" is due on day ${s.dueInDays}, earlier than the step before it (day ${prev}).`, recommendation: 'Reorder the steps or adjust the due dates so they follow the order of the work.' });
     }
   });
+  // Due day 0 on a later step: it is due on launch day, before or together with earlier work.
+  steps.forEach((s, i) => {
+    if (i > 0 && s.dueInDays === 0 && !ordering.has(i)) {
+      issues.push({ category: 'DEADLINE', severity: 'LOW', stepNumber: i + 1, title: `Step ${i + 1} is due on launch day`, explanation: `"${clip(s.title, 80)}" is due on day 0, the same day the workflow starts, which leaves no time for the steps before it.`, recommendation: 'Give this step a due day after the steps it depends on.' });
+    }
+  });
+  // Near-duplicate steps.
+  const seen = new Map<string, number>();
+  steps.forEach((s, i) => {
+    const key = looseKey(s.title);
+    const first = seen.get(key);
+    if (first !== undefined) {
+      issues.push({ category: 'CLARITY', severity: 'MEDIUM', stepNumber: i + 1, title: `Steps ${first + 1} and ${i + 1} look like duplicates`, explanation: `"${clip(steps[first]!.title, 70)}" and "${clip(s.title, 70)}" appear to describe the same work.`, recommendation: 'Merge the two steps or make each title say what is different about it.' });
+    } else {
+      seen.set(key, i);
+    }
+  });
+  return issues;
+}
+
+export function analyzeTemplate(workflow: AiDraft): Analysis {
+  const steps = workflow.steps;
+  const issues: Analysis['issues'] = hardFindings(workflow); // hard findings always come first
   const high = steps.filter((s) => s.priority === 'HIGH' || s.priority === 'URGENT').length;
   if (steps.length >= 3 && high / steps.length > 0.6) {
     issues.push({ category: 'PRIORITY', severity: 'MEDIUM', stepNumber: null, title: 'Most steps are marked high priority', explanation: `${high} of ${steps.length} steps are HIGH or URGENT, which makes it hard to see what really comes first.`, recommendation: 'Keep HIGH or URGENT for the few steps that block everything else.' });

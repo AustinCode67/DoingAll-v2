@@ -1,7 +1,6 @@
 // Workers AI model adapters. Neuron rates are from the official pricing table
 // (https://developers.cloudflare.com/workers-ai/platform/pricing/, read 2026-11-25).
-import type { AiOperation } from '../../shared/schemas/ai';
-import { JSON_SCHEMAS, MAX_OUTPUT_TOKENS, SYSTEM_PROMPTS, temperature, userPrompt } from './contracts';
+import { contractFor, userPromptFor, type ContractOp } from './contracts';
 
 export interface ModelSpec {
   id: string;
@@ -48,15 +47,16 @@ export function modelSpec(id: string | undefined): ModelSpec | null {
   return id && id !== TEMPLATE_ONLY ? (MODELS[id] ?? null) : null;
 }
 
-export function buildInput(spec: ModelSpec, op: AiOperation, input: Record<string, unknown>, retry: boolean) {
-  const schema = JSON_SCHEMAS[op];
+export function buildInput(spec: ModelSpec, op: ContractOp, input: Record<string, unknown>, retry: boolean) {
+  const contract = contractFor(op);
+  const schema = contract.schema;
   const body: Record<string, unknown> = {
     messages: [
-      { role: 'system', content: SYSTEM_PROMPTS[op] },
-      { role: 'user', content: userPrompt(op, input, retry) },
+      { role: 'system', content: contract.system },
+      { role: 'user', content: userPromptFor(op, input, retry) },
     ],
-    temperature: temperature(op, retry),
-    [spec.maxCompletionTokens ? 'max_completion_tokens' : 'max_tokens']: MAX_OUTPUT_TOKENS[op],
+    temperature: contract.temperature(retry),
+    [spec.maxCompletionTokens ? 'max_completion_tokens' : 'max_tokens']: contract.maxTokens,
     ...spec.extra,
   };
   if (spec.json === 'response_format') body.response_format = { type: 'json_schema', json_schema: schema };
@@ -123,12 +123,12 @@ export function readOutput(raw: unknown): ModelOutput {
  * calling: input counted as 1 token per 3 characters (English averages ~4) plus the full
  * output limit, at this model's rates.
  */
-export function worstCaseNeurons(spec: ModelSpec, op: AiOperation, input: Record<string, unknown>): number {
+export function worstCaseNeurons(spec: ModelSpec, op: ContractOp, input: Record<string, unknown>): number {
   let total = 0;
   for (const retry of [false, true]) {
     const body = buildInput(spec, op, input, retry);
     const chars = (body.messages as { content: string }[]).reduce((n, m) => n + m.content.length, 0);
-    total += (Math.ceil(chars / 3) * spec.neuronsPerMIn + MAX_OUTPUT_TOKENS[op] * spec.neuronsPerMOut) / 1_000_000;
+    total += (Math.ceil(chars / 3) * spec.neuronsPerMIn + contractFor(op).maxTokens * spec.neuronsPerMOut) / 1_000_000;
   }
   return Math.round(total * 10_000) / 10_000;
 }

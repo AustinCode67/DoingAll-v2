@@ -51,6 +51,15 @@ Over the limit: `429 RATE_LIMITED` with `Retry-After: 60`. Cloudflare documents 
 
 Other limits: JSON bodies over 64 KB get `413`; at most `DEMO_ACTIVE_CAP` (default 300) live demo workspaces, checked inside Postgres under an advisory lock; extra visitors get `503 DEMO_CAPACITY_REACHED` with a friendly message.
 
+## AI safety
+
+- **AI never writes data.** Every AI route returns a draft that the user reviews and saves through the normal, permission-checked API.
+- **Untrusted input is labelled as data.** The v1 system prompts are kept verbatim; user text is wrapped in tags or JSON and the prompts tell the model to ignore instructions inside it (prompt injection).
+- **Strict output validation.** Model output must pass strict Zod schemas (unknown fields rejected, length and enum limits) plus code checks: analyze step numbers must exist; hybrid notes must cover exactly the rule-found issues; recommendations are stripped of invented deadlines and of filler about healthy metrics. Anything that fails gets the deterministic rules instead.
+- **Honest labelling.** Every AI-route answer has `source: "ai" | "rules"`, shown as "AI-generated" or "Rule-based".
+- **Cost and abuse limits.** 6 AI requests/min per user, and daily neuron budgets per user (300), per demo user (150) and global (5,000), with a worst case reserved before each call. A 90 s hard timeout per call; no retry after provider errors or timeouts.
+- **Logs** record only operation, model, outcome, token counts and estimated neurons, never prompts, outputs or business data. Raw provider errors never reach the browser.
+
 ## Demo isolation
 
 Demo users have no password, and a database trigger stops demo users and real workspaces from ever mixing. The 6-hourly cron runs `cleanup_expired()`, which deletes expired demo workspaces, then their users, then expired sessions, in one transaction.

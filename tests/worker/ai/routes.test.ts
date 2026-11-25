@@ -37,14 +37,52 @@ describe('AI routes with a model', () => {
     expect(prompt).toContain('Onboard new clients quickly');
   });
 
-  it('analyze-workflow rejects step numbers that do not exist, then uses the template', async () => {
-    const bad: Analysis = { summary: 'A summary that is long enough.', readiness: 'NEEDS_REVIEW', issues: [{ category: 'CLARITY', severity: 'LOW', stepNumber: 5, title: 'Unclear step', explanation: 'This is unclear text.', recommendation: 'Make it clearer please.' }] };
-    ai.push(ok(bad), ok(bad));
+  it('analyze is hybrid: rules find the issues, the AI only writes the wording', async () => {
+    const twoSteps = { name: 'Supplier review', description: 'Monthly check', steps: [
+      { title: 'Collect invoices', description: 'Gather all invoices from last month.', priority: 'MEDIUM', dueInDays: 5 },
+      { title: 'Compare prices', description: 'Flag any increase above five percent.', priority: 'MEDIUM', dueInDays: 2 },
+    ] };
+    ai.push(ok({ summary: 'One ordering problem needs fixing before launch.', notes: [{ issue: 1, explanation: 'Prices are compared before the invoices arrive.', recommendation: 'Move the comparison after invoice collection.' }] }));
     const client = t.client(aiEnv());
     client.cookies.set('da_session', w.admin.client.cookies.get('da_session')!);
-    const body = (await (await client.post(`${w.base}/ai/analyze-workflow`, { workflow: draft })).json()) as AiResponse<Analysis>;
-    expect(body.source).toBe('template');
+    const body = (await (await client.post(`${w.base}/ai/analyze-workflow`, { workflow: twoSteps })).json()) as AiResponse<Analysis>;
+    expect(body).toMatchObject({ source: 'ai', notice: 'Issues found by rule checks; explanations written by AI.' });
+    expect(body.result.issues.map((i) => [i.category, i.stepNumber, i.title])).toEqual([['DEADLINE', 2, 'Step 2 is due before step 1']]);
+    expect(body.result.issues[0]!.explanation).toBe('Prices are compared before the invoices arrive.');
     expect(analysisSchema.safeParse(body.result).success).toBe(true);
+    // The model saw only the already-found issue, never asked to find issues itself.
+    expect(JSON.stringify(ai.calls.at(-1)!.input)).toContain('Step 2 is due before step 1');
+  });
+
+  it('analyze falls back to rules-only when the AI notes do not match the issues', async () => {
+    const twoSteps = { name: 'Supplier review', description: 'Monthly check', steps: [
+      { title: 'Collect invoices', description: 'Gather all invoices from last month.', priority: 'MEDIUM', dueInDays: 5 },
+      { title: 'Compare prices', description: 'Flag any increase above five percent.', priority: 'MEDIUM', dueInDays: 2 },
+    ] };
+    const extraIssue = { summary: 'Two problems need fixing before launch.', notes: [{ issue: 1, explanation: 'Ordering problem here.', recommendation: 'Fix the order of steps.' }, { issue: 2, explanation: 'An invented second issue.', recommendation: 'Do something else entirely.' }] };
+    ai.push(ok(extraIssue), ok({ summary: 'Short summary but no notes at all.', notes: [] }));
+    const client = t.client(aiEnv());
+    client.cookies.set('da_session', w.admin.client.cookies.get('da_session')!);
+    const body = (await (await client.post(`${w.base}/ai/analyze-workflow`, { workflow: twoSteps })).json()) as AiResponse<Analysis>;
+    expect(body.source).toBe('rules');
+    expect(body.result.issues).toHaveLength(1);
+    expect(analysisSchema.safeParse(body.result).success).toBe(true);
+  });
+
+  it('refine is rule-based: no model call, and the notice says what changed', async () => {
+    const before = ai.calls.length;
+    const client = t.client(aiEnv());
+    client.cookies.set('da_session', w.owner.client.cookies.get('da_session')!);
+    const res = await client.post(`${w.base}/ai/refine-workflow`, { instruction: 'Add a review step before the kick-off, and move every due date 2 days later.', workflow: {
+      name: 'Onboarding', description: 'Client onboarding', steps: [
+        { title: 'Discovery call', description: 'Agree goals.', priority: 'HIGH', dueInDays: 0 },
+        { title: 'Kick-off', description: 'Start the work.', priority: 'MEDIUM', dueInDays: 7 },
+      ] } });
+    const body = (await res.json()) as AiResponse<{ steps: { title: string; dueInDays: number }[] }>;
+    expect(body.source).toBe('rules');
+    expect(body.notice).toBe('Rule-based edit: moved every due date 2 days later; added "Review" as step 2.');
+    expect(body.result.steps.map((s) => [s.title, s.dueInDays])).toEqual([['Discovery call', 2], ['Review', 2], ['Kick-off', 9]]);
+    expect(ai.calls.length).toBe(before);
   });
 
   it('business-recommendations adds the real metric value as evidence', async () => {
@@ -63,7 +101,7 @@ describe('AI routes without a model (template-only, the current default)', () =>
   it('still return valid drafts with the calm notice', async () => {
     const res = await w.admin.client.post(`${w.base}/ai/suggest-workflow`, { goal: 'Hire a weekend shop assistant' });
     const body = (await res.json()) as AiResponse<unknown>;
-    expect(body).toMatchObject({ source: 'template', notice: 'AI is resting — showing a smart template.' });
+    expect(body).toMatchObject({ source: 'rules', notice: 'AI is resting — showing a smart template.' });
     expect(suggestionSchema.safeParse(body.result).success).toBe(true);
   });
 

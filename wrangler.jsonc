@@ -29,8 +29,9 @@
   "vars": {
     "APP_ENV": "production",
     "APP_ORIGIN": "https://doingall.austinyap0321.workers.dev",
-    // Placeholder until the model is chosen in Phase 5; AI routes use the template fallback.
-    "AI_MODEL": "template-only",
+    // Chosen in Phase 5 (2026-11-26): 40/40 schema-valid, ~5.9 neurons per call. Used for suggest,
+    // recommendations and the wording of analyze; refine is rule-based. "template-only" = AI off.
+    "AI_MODEL": "@cf/ibm-granite/granite-4.0-h-micro",
     // Daily AI budgets in estimated neurons (retries included), UTC day. Free allowance: 10,000/day per account.
     "AI_DAILY_GLOBAL_NEURONS": "5000",
     "AI_DAILY_USER_NEURONS": "300",

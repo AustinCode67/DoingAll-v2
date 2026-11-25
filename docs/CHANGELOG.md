@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 5: AI (2026-11-25/26)
+- Four v1 AI contracts ported (verbatim system prompts, strict `zod/mini` schemas), model adapters, one retry on malformed output only, 90 s hard timeout.
+- Model chosen by measurement: **granite-4.0-h-micro** (40/40 schema-valid, ~5.9 neurons/call). gemma measured at 91–126 neurons/call with failures.
+- Prompt tuning with automatic checks and a stop rule: refine 3/21 → **rule-based**; analyze 10/21 → **hybrid** (rule checks find issues, granite words them).
+- Recommendations post-validation removes invented deadlines and filler about healthy metrics.
+- Daily **neuron** budgets (global 5,000 / user 300 / demo 150) with worst-case reservation in `ai_usage` (`0004_ai_neurons.sql`).
+- `source: "ai" | "rules"` on every AI answer; `shared/ai-labels.ts` holds the UI wording.
+- `npm.cmd run dev:ai` (remote Workers AI) vs `npm.cmd run dev` (offline); opt-in real-call evaluations that save after every call.
+
 ## Phase 4: business API (2026-11-25)
 - Workspaces (create, list, settings), dashboard KPIs, reports (13 v1 metric keys).
 - Customers and tasks with server-side search, filters (status, priority, assignee, overdue), sorting and pagination.

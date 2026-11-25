@@ -43,7 +43,20 @@ Measured with `npm.cmd run ai:eval` through the production code path (v1 prompts
 | recommendations | 10/10 | 626 | 616 | 7.22 | 7.83 | 18.6 s / 21.3 s |
 | **all 40** | **40/40, 0 retries** | | | **5.88 avg** | | **235.1 neurons total** |
 
-The model is not chosen yet: granite's schema reliability is perfect, but its refine and analyze quality was weak (see the Phase 5 report). The pilot runs (1 per operation) also measured `gemma-4-26b-a4b-it` at **91–126 neurons per call** (20× granite), 75–92 s, with 2 of 4 operations failing after hitting the 2,000-token output limit.
+**Decision (2026-11-26): granite is the model.** Its schema reliability was perfect, but refine and analyze quality was weak, so both were prompt-tuned once (additions only) and re-tested with **automatic** checks on 3 fixtures × 7 runs each (`npm.cmd run ai:eval` with `AI_EVAL_SUITE=tuning`, 226.3 neurons):
+
+| Check | Fixture 1 | Fixture 2 | Fixture 3 | Total | Stop rule (≥ 17/21) |
+|---|---|---|---|---|---|
+| refine: new step at the requested position AND timing change applied | before kick-off, −20%: 0/7 | after interview, +3 days: 0/7 | first step, halve: 3/7 | **3/21** | **failed → refine is rule-based** |
+| analyze: flags the step due before an earlier step | supplier (step 3): 1/7 | event (step 4): 6/7 | hiring (step 5): 3/7 | **10/21** | failed (analyze is a hybrid regardless) |
+
+Resulting design, per operation:
+- **suggest**: granite (≈5.8 neurons).
+- **refine**: rules only, 0 neurons. The rules pass all 3 refine fixtures with the same automatic check.
+- **analyze**: hybrid. Rule checks find the issues; granite writes only the summary and wording (≈2.4 neurons for one issue, measured through `dev:ai`).
+- **recommendations**: granite (≈7.1 neurons), then code removes invented deadlines and filler about healthy metrics.
+
+One real call per operation through `npm.cmd run dev:ai` cost 15.87 neurons (suggest 6.39 + analyze 2.37 + recommendations 7.10; refine 0). The pilot runs (1 per operation) also measured `gemma-4-26b-a4b-it` at **91–126 neurons per call** (20× granite), 75–92 s, with 2 of 4 operations failing after hitting the 2,000-token output limit.
 
 ### Daily budgets (neurons, retries included)
 

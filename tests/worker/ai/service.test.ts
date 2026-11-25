@@ -86,7 +86,7 @@ describe('generate: neuron budgets, fallbacks and usage records', () => {
   it('uses the template (and records nothing) when AI is switched off', async () => {
     const id = await insertUser(t.db, { passwordHash: hash });
     const r = await run(testEnv({ AI_MODEL: 'template-only', AI: new FakeAi() as unknown as Ai }), { id, isDemo: false });
-    expect(r).toMatchObject({ source: 'template', notice: 'AI is resting — showing a smart template.', neuronsRemainingToday: 300 });
+    expect(r).toMatchObject({ source: 'rules', notice: 'AI is resting — showing a smart template.', neuronsRemainingToday: 300 });
     expect(suggestionSchema.safeParse(r.result).success).toBe(true);
     expect(await count(t.db, 'ai_usage WHERE user_id = $1', [id])).toBe(0);
   });
@@ -99,7 +99,7 @@ describe('generate: neuron budgets, fallbacks and usage records', () => {
     expect(first.source).toBe('ai');
     expect(await spent(id)).toBeCloseTo(cost(900, 400), 3); // reservation replaced by the real cost
     const second = await run(env, { id, isDemo: false });
-    expect(second.source).toBe('template');
+    expect(second.source).toBe('rules');
     expect(second.notice).toMatch(/08:00 Malaysia time/);
     expect(ai.calls).toHaveLength(1);
     expect(reservation).toBeGreaterThan(cost(900, 400) * 2); // the reservation really is a worst case
@@ -116,7 +116,7 @@ describe('generate: neuron budgets, fallbacks and usage records', () => {
     const id = await insertUser(t.db, { passwordHash: hash });
     const env = testEnv({ AI_MODEL: GRANITE.id, AI: new FakeAi([hang()]) as unknown as Ai });
     const r = await run(env, { id, isDemo: false }, 50);
-    expect(r.source).toBe('template');
+    expect(r.source).toBe('rules');
     expect(await spent(id)).toBeCloseTo(reservation, 3);
   });
 
@@ -125,7 +125,7 @@ describe('generate: neuron budgets, fallbacks and usage records', () => {
     const r = await run(testEnv({ AI_MODEL: 'template-only' }), { id, isDemo: true });
     expect(r.neuronsRemainingToday).toBe(150);
     const env = testEnv({ AI_MODEL: GRANITE.id, AI: new FakeAi() as unknown as Ai, AI_DAILY_DEMO_NEURONS: String(reservation - 1) });
-    expect((await run(env, { id, isDemo: true })).source).toBe('template'); // worst case does not fit
+    expect((await run(env, { id, isDemo: true })).source).toBe('rules'); // worst case does not fit
   });
 
   it('applies the global budget across all users', async () => {
@@ -136,7 +136,7 @@ describe('generate: neuron budgets, fallbacks and usage records', () => {
     const b = await insertUser(t.db, { passwordHash: hash });
     expect((await run(env, { id: a, isDemo: false })).source).toBe('ai');
     // a's real cost is now charged; b's worst case would push the total over the global budget.
-    expect((await run(env, { id: b, isDemo: false })).source).toBe('template');
+    expect((await run(env, { id: b, isDemo: false })).source).toBe('rules');
     expect(ai.calls).toHaveLength(1);
   });
 
@@ -144,7 +144,7 @@ describe('generate: neuron budgets, fallbacks and usage records', () => {
     const id = await insertUser(t.db, { passwordHash: hash });
     const env = testEnv({ AI_MODEL: GRANITE.id, AI: new FakeAi([ok('nope', 900, 400), ok('{"name":""}', 900, 400)]) as unknown as Ai });
     const r = await run(env, { id, isDemo: false });
-    expect(r.source).toBe('template');
+    expect(r.source).toBe('rules');
     expect(suggestionSchema.safeParse(r.result).success).toBe(true);
     expect(await spent(id)).toBeCloseTo(cost(1800, 800), 3);
   });

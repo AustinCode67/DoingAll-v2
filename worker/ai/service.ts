@@ -1,5 +1,6 @@
 import type { AiResponse, AiUsage } from '../../shared/api';
 import type { AiOperation } from '../../shared/schemas/ai';
+import type { ContractOp } from './contracts';
 import type { Db } from '../db/types';
 import { buildInput, estimateNeurons, modelSpec, readOutput, worstCaseNeurons, type ModelSpec } from './models';
 
@@ -45,7 +46,7 @@ function errorCode(err: unknown): string {
 export async function attemptModel<T>(
   ai: AiRunner,
   spec: ModelSpec,
-  op: AiOperation,
+  op: ContractOp,
   input: Record<string, unknown>,
   schema: Validator<T>,
   extraCheck: (value: T) => boolean = () => true,
@@ -171,6 +172,8 @@ export interface GenerateArgs<T> {
   schema: Validator<T>;
   extraCheck?: (value: T) => boolean;
   template: () => T;
+  /** Prompt/schema contract when it differs from the usage operation (hybrid analyze uses "explain"). */
+  contract?: ContractOp;
   /** Per-attempt timeout; only tests change it. */
   timeoutMs?: number;
 }
@@ -181,26 +184,27 @@ export async function generate<T>(args: GenerateArgs<T>): Promise<AiResponse<T>>
   const spec = modelSpec(env.AI_MODEL);
   const limits = budgets(env, user.isDemo);
 
-  const respond = (source: 'ai' | 'template', result: T, reason: FallbackReason | null, usedNow: number, extra: Record<string, unknown> = {}): AiResponse<T> => {
+  const respond = (source: 'ai' | 'rules', result: T, reason: FallbackReason | null, usedNow: number, extra: Record<string, unknown> = {}): AiResponse<T> => {
     console.log(JSON.stringify({ event: 'ai_call', op, model: spec?.id ?? env.AI_MODEL ?? null, outcome: source, reason, ms: Date.now() - started, ...extra }));
     return { source, notice: reason ? NOTICES[reason] : null, result, neuronsRemainingToday: round1(Math.max(0, limits.user - usedNow)) };
   };
 
   if (!spec || !env.AI) {
     const usage = await usageFor(env, db, user);
-    return respond('template', args.template(), 'disabled', usage.neuronsUsedToday);
+    return respond('rules', args.template(), 'disabled', usage.neuronsUsedToday);
   }
 
-  const reservation = worstCaseNeurons(spec, op, args.input);
+  const contract = args.contract ?? op;
+  const reservation = worstCaseNeurons(spec, contract, args.input);
   const [slot] = await db.query<{ day: string | null; mine: number }>(RESERVE_SQL, [user.id, op, reservation, limits.user, limits.global]);
   const before = slot?.mine ?? limits.user;
-  if (!slot?.day) return respond('template', args.template(), 'budget', before, { reservation });
+  if (!slot?.day) return respond('rules', args.template(), 'budget', before, { reservation });
 
-  const result = await attemptModel(env.AI as unknown as AiRunner, spec, op, args.input, args.schema, args.extraCheck, args.timeoutMs);
+  const result = await attemptModel(env.AI as unknown as AiRunner, spec, contract, args.input, args.schema, args.extraCheck, args.timeoutMs);
   // Unknown cost (timeout) keeps the full reservation; otherwise charge the estimated actual cost.
   const charged = result.neurons ?? reservation;
   await db.query(SETTLE_SQL, [slot.day, user.id, op, reservation, charged]);
   const metrics = { calls: result.calls, inputTokens: result.inputTokens, outputTokens: result.outputTokens, neurons: charged, reservation };
-  if (!result.ok) return respond('template', args.template(), result.reason, before + charged, { ...metrics, errorCode: result.errorCode ?? null });
+  if (!result.ok) return respond('rules', args.template(), result.reason, before + charged, { ...metrics, errorCode: result.errorCode ?? null });
   return respond('ai', result.value, null, before + charged, metrics);
 }
