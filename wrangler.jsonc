@@ -1,0 +1,41 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "doingall",
+  "main": "worker/index.ts",
+  // Newest date supported by the workerd used in `vite dev` (1.20261117.1).
+  // Newer dates would fail locally; bump together with @cloudflare/vite-plugin.
+  "compatibility_date": "2026-11-17",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    { "name": "AUTH_LIMITER", "namespace_id": "2601", "simple": { "limit": 10, "period": 60 } },
+    { "name": "DEMO_LIMITER", "namespace_id": "2602", "simple": { "limit": 3, "period": 60 } },
+    { "name": "API_LIMITER", "namespace_id": "2603", "simple": { "limit": 120, "period": 60 } },
+    { "name": "AI_LIMITER", "namespace_id": "2604", "simple": { "limit": 6, "period": 60 } }
+  ],
+  "triggers": { "crons": ["17 */6 * * *"] },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.1,
+    // Keep search terms and other query values out of logs.
+    "redact_query_string": true
+  },
+  "vars": {
+    "APP_ENV": "production",
+    "APP_ORIGIN": "https://doingall.austinyap0321.workers.dev",
+    // Placeholder until the model is chosen in Phase 5; AI routes use the template fallback.
+    "AI_MODEL": "template-only",
+    "AI_DAILY_GLOBAL_CAP": "200",
+    "AI_DAILY_USER_CAP": "15",
+    "AI_DAILY_DEMO_CAP": "8",
+    "DEMO_ACTIVE_CAP": "300"
+  }
+  // DATABASE_URL is a secret: never in this file.
+  // Local: .dev.vars (ignored). Production: `npx.cmd wrangler secret put DATABASE_URL`.
+}

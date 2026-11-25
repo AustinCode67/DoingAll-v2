@@ -1,0 +1,9 @@
+{
+  // Solution file: `tsc -b` type-checks each part with the right runtime types.
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.worker.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
