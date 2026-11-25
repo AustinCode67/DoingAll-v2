@@ -6,5 +6,8 @@ export default defineConfig({
   test: {
     include: ['tests/worker/**/*.test.ts'],
     environment: 'node',
+    // Each test file starts its own in-memory PGlite (~2 s) and runs the migrations.
+    hookTimeout: 60_000,
+    testTimeout: 30_000,
   },
 });

@@ -41,6 +41,9 @@ One Cloudflare Worker named `doingall`:
 | @types/node | 24.19.2 (matches Node 24) |
 | @types/react / @types/react-dom | 19.3.1 / 19.3.0 |
 
+| @neondatabase/serverless | 1.2.1 (HTTP `sql.query()` / `sql.transaction([...])` in the Worker; WebSocket `Client` only in `scripts/migrate.ts`) |
+| @electric-sql/pglite | **0.4.6**: deliberately not the latest (0.6.0 = Postgres 19, 0.5.17 = Postgres 18). 0.4.6 is the newest release on **Postgres 17.5**, matching Neon. A test asserts major version 17. |
+
 `compatibility_date` is `2026-11-17`: the newest date the dev runtime (workerd 1.20261117.1) supports.
 
 ## Install scripts

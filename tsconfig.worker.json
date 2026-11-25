@@ -10,6 +10,8 @@
     "moduleResolution": "bundler",
     "types": ["node"],
     "noEmit": true,
+    // Tests import scripts/lib/*.ts, which use explicit .ts extensions (run directly by Node).
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,
