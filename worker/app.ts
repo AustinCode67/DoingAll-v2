@@ -10,6 +10,8 @@ import { requestContext } from './middleware/request-context';
 import { loadSession } from './middleware/session';
 import { authRoutes } from './routes/auth';
 import { demoRoutes } from './routes/demo';
+import { organizationRoutes, workspaceRoutes } from './routes/organizations';
+import { acceptRoutes } from './routes/team';
 import { systemRoutes } from './routes/system';
 import type { AppEnv } from './types';
 
@@ -45,6 +47,9 @@ export function createApp({ getDb = neonDbFactory }: AppDeps = {}) {
   app.use('/api/v1/*', rateLimit('API_LIMITER', userOrIp));
   app.route('/api/v1/auth', authRoutes);
   app.route('/api/v1/demo', demoRoutes);
+  app.route('/api/v1/organizations', organizationRoutes);
+  app.route('/api/v1/organizations/:orgId', workspaceRoutes);
+  app.route('/api/v1/invitations', acceptRoutes);
 
   app.notFound((c) =>
     c.req.path === '/api' || c.req.path.startsWith('/api/')

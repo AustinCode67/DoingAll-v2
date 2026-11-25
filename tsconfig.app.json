@@ -9,6 +9,8 @@
     "types": ["vite/client"],
     "jsx": "react-jsx",
     "noEmit": true,
+    // shared/ files may use explicit .ts imports so Node scripts can load them directly.
+    "allowImportingTsExtensions": true,
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noUnusedLocals": true,

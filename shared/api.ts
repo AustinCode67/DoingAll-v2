@@ -13,8 +13,11 @@ export type ErrorCode =
   | 'FORBIDDEN' // 403: signed in, but not allowed
   | 'ORIGIN_REJECTED' // 403: write request not from the app's own origin (CSRF protection)
   | 'CONTENT_TYPE_REJECTED' // 403: write request with a non-JSON body (CSRF protection)
-  | 'NOT_FOUND' // 404
+  | 'NOT_FOUND' // 404 (also for workspaces you are not a member of)
   | 'EMAIL_TAKEN' // 409
+  | 'CONFLICT' // 409: the request conflicts with the current state (e.g. editing an ACTIVE workflow)
+  | 'LIMIT_REACHED' // 409: a free-tier storage cap was reached
+  | 'INVITATION_EXPIRED' // 410
   | 'PAYLOAD_TOO_LARGE' // 413
   | 'RATE_LIMITED' // 429 (+ Retry-After)
   | 'INTERNAL_ERROR' // 500
@@ -63,4 +66,179 @@ export interface SessionResponse {
 
 export interface DemoResetResponse {
   workspaceId: string;
+}
+
+// ---------------------------------------------------------------------------
+// Business API (Phase 4). Dates are ISO strings; calendar dates are "YYYY-MM-DD".
+// ---------------------------------------------------------------------------
+
+export interface Page<T> {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+}
+
+export interface Workspace extends WorkspaceSummary {
+  description: string | null;
+  demoExpiresAt: string | null;
+  memberCount: number;
+  createdAt: string;
+}
+
+export type CustomerStatus = 'LEAD' | 'ACTIVE' | 'INACTIVE';
+export interface Customer {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  status: CustomerStatus;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface CustomerPage extends Page<Customer> {
+  statusCounts: Record<CustomerStatus, number>;
+}
+
+export type TaskStatus = 'TODO' | 'IN_PROGRESS' | 'DONE';
+export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+export interface PersonRef {
+  id: string;
+  fullName: string;
+  email: string;
+}
+export interface Task {
+  id: string;
+  title: string;
+  description: string | null;
+  status: TaskStatus;
+  priority: Priority;
+  dueDate: string | null;
+  isOverdue: boolean;
+  assignee: PersonRef | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface TaskPage extends Page<Task> {
+  statusCounts: Record<TaskStatus, number>;
+}
+
+export type WorkflowStatus = 'DRAFT' | 'ACTIVE';
+export interface WorkflowStep {
+  id: string;
+  stepOrder: number;
+  title: string;
+  description: string | null;
+  priority: Priority;
+  dueInDays: number | null;
+  assignee: PersonRef | null;
+}
+export interface WorkflowSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  status: WorkflowStatus;
+  stepCount: number;
+  runCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+export interface Workflow extends Omit<WorkflowSummary, 'stepCount'> {
+  steps: WorkflowStep[];
+}
+export interface LaunchResult {
+  runId: string;
+  workflowId: string;
+  tasksCreated: number;
+  startedAt: string;
+}
+
+export type RunStatus = 'NOT_STARTED' | 'IN_PROGRESS' | 'COMPLETED' | 'NEEDS_ATTENTION';
+export interface RunSummary {
+  id: string;
+  workflowId: string;
+  workflowName: string;
+  startedAt: string;
+  startedBy: PersonRef | null;
+  totalTasks: number;
+  doneTasks: number;
+  inProgressTasks: number;
+  todoTasks: number;
+  missingTasks: number;
+  progressPercent: number;
+  status: RunStatus;
+}
+export interface RunTask {
+  stepOrder: number;
+  stepTitle: string;
+  task: Task | null; // null when the task was deleted ("missing")
+}
+export interface RunDetail {
+  run: RunSummary;
+  tasks: RunTask[];
+}
+
+export interface Member extends PersonRef {
+  role: Role;
+  joinedAt: string;
+}
+export type InvitationStatus = 'PENDING' | 'ACCEPTED' | 'REVOKED' | 'EXPIRED';
+export interface Invitation {
+  id: string;
+  email: string;
+  role: Exclude<Role, 'OWNER'>;
+  status: InvitationStatus;
+  createdAt: string;
+  expiresAt: string;
+}
+/** Returned once when an invitation is created: the token is never stored or shown again. */
+export interface CreatedInvitation extends Invitation {
+  token: string;
+  inviteUrl: string;
+}
+export interface AcceptInvitationResponse {
+  workspace: WorkspaceSummary;
+}
+
+export interface ActivityItem {
+  type: 'TASK_CREATED' | 'TASK_COMPLETED' | 'CUSTOMER_ADDED' | 'RUN_STARTED';
+  title: string;
+  at: string;
+}
+export interface Dashboard {
+  kpis: {
+    openTasks: number;
+    overdueTasks: number;
+    doneLast7Days: number;
+    leads: number;
+    activeCustomers: number;
+    runningWorkflows: number;
+  };
+  tasksByStatus: Record<TaskStatus, number>;
+  recentActivity: ActivityItem[];
+}
+
+/** The 13 business metrics (same keys as v1 validation/ai.ts metricKeys). */
+export const METRIC_KEYS = [
+  'tasksTotal',
+  'tasksDone',
+  'tasksOverdue',
+  'tasksInProgress',
+  'tasksUnassignedOpen',
+  'tasksUrgentOpen',
+  'customersTotal',
+  'customersLeads',
+  'workflowRunsTotal',
+  'workflowRunsIncomplete',
+  'workflowRunsMissingTasks',
+  'workflowLinkedTasksTotal',
+  'workflowLinkedTasksDone',
+] as const;
+export type MetricKey = (typeof METRIC_KEYS)[number];
+export type Metrics = Record<MetricKey, number>;
+export interface Report {
+  metrics: Metrics;
+  generatedAt: string;
 }

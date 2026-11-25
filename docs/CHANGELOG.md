@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 4: business API (2026-11-25)
+- Workspaces (create, list, settings), dashboard KPIs, reports (13 v1 metric keys).
+- Customers and tasks with server-side search, filters (status, priority, assignee, overdue), sorting and pagination.
+- Workflows: builder (1–20 steps), DRAFT edit/delete, activate, and **launch as one atomic CTE** with a required `Idempotency-Key` (replays return the same result; races resolved by the primary key).
+- Workflow runs with progress computed from linked task statuses.
+- Team: roles, removal (auto-unassign), invitations by copyable link (token in URL fragment, SHA-256 stored, email must match).
+- Permission matrix in `shared/permissions.ts`; `docs/PERMISSIONS.md` generated from it; every route × every role tested.
+- Free-tier storage caps per user and workspace.
+
 ## Phase 3: authentication and security (2026-11-25)
 - Register, login (one CTE, exactly one `crypt()`, no user enumeration), logout, me.
 - Sessions: SHA-256-hashed opaque tokens, `__Host-` cookie, 7-day sliding / 30-day absolute expiry, refreshed at most hourly in the same statement that loads the session.

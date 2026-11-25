@@ -1,4 +1,4 @@
-import type { AuthUser } from '../shared/api';
+import type { AuthUser, Role } from '../shared/api';
 import type { Db } from './db/types';
 
 export interface Session {
@@ -16,5 +16,7 @@ export interface AppEnv {
     db: Db;
     /** Set by loadSession on /api/v1/*: null when there is no valid session. */
     session: Session | null;
+    /** Set by requireMembership on /api/v1/organizations/:orgId/*. */
+    org: { id: string; role: Role };
   };
 }
