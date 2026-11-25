@@ -17,12 +17,18 @@ export interface NeonDbOptions {
 
 /** Db over Neon's HTTP API: one HTTPS request per query or per transaction. */
 export function createNeonDb(databaseUrl: string, { timeoutMs = 10_000 }: NeonDbOptions = {}): Db {
-  const sql = neon(databaseUrl, { types: typeParsers });
+  // Note: driver 1.2.1 parses results with the `types` given to each sql.query() call; a
+  // `types` option on neon() itself is ignored for results (found by tests/neon). So the
+  // parsers are passed per query below, including every statement inside a transaction.
+  const sql = neon(databaseUrl);
 
   return {
     async query<T extends object = Row>(text: string, params: readonly unknown[] = []) {
       try {
-        const rows = await sql.query(text, [...params], { fetchOptions: { signal: AbortSignal.timeout(timeoutMs) } });
+        const rows = await sql.query(text, [...params], {
+          types: typeParsers,
+          fetchOptions: { signal: AbortSignal.timeout(timeoutMs) },
+        });
         return rows as T[];
       } catch (err) {
         throw toDbError(err);
@@ -32,7 +38,7 @@ export function createNeonDb(databaseUrl: string, { timeoutMs = 10_000 }: NeonDb
     async transaction(statements, options = {}) {
       try {
         const results = await sql.transaction(
-          statements.map((s) => sql.query(s.text, [...(s.params ?? [])])),
+          statements.map((s) => sql.query(s.text, [...(s.params ?? [])], { types: typeParsers })),
           { readOnly: options.readOnly ?? false, fetchOptions: { signal: AbortSignal.timeout(timeoutMs) } },
         );
         return results as Row[][];

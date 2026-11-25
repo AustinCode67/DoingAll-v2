@@ -42,7 +42,9 @@ One Cloudflare Worker named `doingall`:
 | @types/react / @types/react-dom | 19.3.1 / 19.3.0 |
 
 | @neondatabase/serverless | 1.2.1 (HTTP `sql.query()` / `sql.transaction([...])` in the Worker; WebSocket `Client` only in `scripts/migrate.ts`) |
-| @electric-sql/pglite | **0.4.6**: deliberately not the latest (0.6.0 = Postgres 19, 0.5.17 = Postgres 18). 0.4.6 is the newest release on **Postgres 17.5**, matching Neon. A test asserts major version 17. |
+| @electric-sql/pglite | **0.5.17**: deliberately not the latest (0.6.0 = Postgres 19). 0.5.17 runs **Postgres 18.7**, exactly the version of the Neon project. A test and `db:check` both assert major version 18. |
+
+**Postgres version decision (2026-11-25):** the brief specified Postgres 17, but the Neon project `doingall-v2` was created on **18.7** (Neon's default), and `db:check` flagged it. Austin chose to switch to 18 rather than recreate the project, which gives an exact version match between tests (PGlite 0.5.17) and Neon.
 
 `compatibility_date` is `2026-11-17`: the newest date the dev runtime (workerd 1.20261117.1) supports.
 

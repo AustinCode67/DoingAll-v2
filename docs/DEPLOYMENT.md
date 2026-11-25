@@ -17,7 +17,7 @@ Status: **checklist only**. Nothing has been deployed. Phase 9 runs only after A
    - `dist/client` contains only public files (`index.html`, `assets/*`, `favicon.svg`, `_headers`, …).
 4. Read-only check that the account still has a free Cron Trigger slot (Free plan: 5 per account), and that `doingall` is still unused.
 5. Recheck Workers Logs pricing (Cloudflare Observability pricing applies from 2026-12-01).
-6. Production database: Neon `main` branch migrated (`db:migrate` with a temporary env file and `--confirm-endpoint`), then `db:check` against it.
+6. Production database: Neon **`production`** branch migrated. Neon names its default branch `production`; the brief calls it `main`. The local `dev` branch is a child of it, with auto-delete turned off. (`db:migrate` with a temporary env file and `--confirm-endpoint`), then `db:check` against it.
 7. `npx.cmd wrangler secret put DATABASE_URL`, typed by Austin.
 
 Version IDs and the rollback command are recorded here after the first deploy.

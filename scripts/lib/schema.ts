@@ -19,4 +19,5 @@ export const TABLES = [
 /** Functions the Worker relies on. */
 export const FUNCTIONS = ['create_demo_workspace(uuid)', 'cleanup_expired(timestamp with time zone)'] as const;
 
-export const EXPECTED_POSTGRES_MAJOR = 17;
+// Neon project doingall-v2 runs Postgres 18.7 (decision 2026-11-25); PGlite 0.5.17 runs 18.7 too.
+export const EXPECTED_POSTGRES_MAJOR = 18;

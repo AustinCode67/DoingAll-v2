@@ -15,6 +15,7 @@
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:neon": "vitest run --config vitest.neon.config.ts",
     "db:migrate": "node scripts/migrate.ts",
     "db:check": "node scripts/db-check.ts",
     "cf-typegen": "wrangler types",
@@ -31,7 +32,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@cloudflare/vite-plugin": "1.70.1",
-    "@electric-sql/pglite": "0.4.6",
+    "@electric-sql/pglite": "0.5.17",
     "@playwright/test": "1.65.1",
     "@types/node": "24.19.2",
     "@types/react": "19.3.1",

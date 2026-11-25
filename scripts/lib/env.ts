@@ -43,7 +43,11 @@ export function describeDatabaseUrl(url: string): DatabaseTarget {
   if (parsed.protocol !== 'postgres:' && parsed.protocol !== 'postgresql:') {
     throw new Error('DATABASE_URL must start with postgresql://');
   }
-  const [first = '', region = ''] = parsed.hostname.split('.');
+  const labels = parsed.hostname.split('.');
+  const first = labels[0] ?? '';
+  // Neon hosts look like ep-x-pooler.<cell, e.g. c-5>.<region, e.g. ap-southeast-1>.aws.neon.tech,
+  // so pick the label shaped like a cloud region rather than a fixed position.
+  const region = labels.find((l) => /^[a-z]{2}-[a-z]+-\d+$/.test(l)) ?? 'unknown region';
   return {
     endpoint: first.replace(/-pooler$/, ''),
     region,

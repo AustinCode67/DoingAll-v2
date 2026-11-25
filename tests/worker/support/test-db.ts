@@ -1,4 +1,4 @@
-// In-memory Postgres for tests: PGlite (Postgres 17.5 compiled to WebAssembly) + pgcrypto.
+// In-memory Postgres for tests: PGlite (Postgres 18.7 compiled to WebAssembly, same as Neon) + pgcrypto.
 // Runs the real migrations with the same runner as `npm.cmd run db:migrate`.
 import { PGlite, types } from '@electric-sql/pglite';
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto';
