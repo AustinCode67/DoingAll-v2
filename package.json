@@ -18,7 +18,7 @@
     "test:neon": "vitest run --config vitest.neon.config.ts",
     "db:migrate": "node scripts/migrate.ts",
     "db:check": "node scripts/db-check.ts",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "wrangler types --strict-vars=false",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
     "deploy:dry": "vite build && wrangler deploy --dry-run",
     "deploy": "vite build && wrangler deploy"
@@ -27,7 +27,8 @@
     "@neondatabase/serverless": "1.2.1",
     "hono": "4.13.22",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

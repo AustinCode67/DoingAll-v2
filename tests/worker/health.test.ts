@@ -43,7 +43,8 @@ describe('unknown API paths', () => {
   });
 
   it('treat a wrong method as not found', async () => {
-    const res = await createApp().request('/api/health', { method: 'POST' }, testEnv());
+    // Sent from the app's own origin, so the CSRF guard lets it reach the router.
+    const res = await createApp().request('/api/health', { method: 'POST', headers: { Origin: testEnv().APP_ORIGIN } }, testEnv());
     expect(res.status).toBe(404);
     expect(((await res.json()) as ApiErrorBody).error.code).toBe('NOT_FOUND');
   });

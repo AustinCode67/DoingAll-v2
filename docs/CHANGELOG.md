@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 3: authentication and security (2026-11-25)
+- Register, login (one CTE, exactly one `crypt()`, no user enumeration), logout, me.
+- Sessions: SHA-256-hashed opaque tokens, `__Host-` cookie, 7-day sliding / 30-day absolute expiry, refreshed at most hourly in the same statement that loads the session.
+- CSRF protection by exact Origin + JSON-only bodies + SameSite=Lax (replaces v1's token endpoint).
+- Workers Rate Limiting bindings (auth, demo, API) with 429 + Retry-After; 64 KB body limit; friendly 503 on database outages.
+- `0003_auth_demo.sql`: `start_demo()` (cap checked under a lock), `reset_demo()`, `user_workspaces_json()`.
+- `/api/warm`, `/api/ready`; cron handler calls `cleanup_expired()`.
+- Switched shared schemas to `zod/mini` (Worker bundle 114 KB to 87 KB gzip).
+
 ## Phase 2: database (2026-11-25)
 - `0001_init.sql`: v1 V1–V6 schema ported, plus sessions, ai_usage, idempotency_keys. The database itself enforces assignee membership, workspace-consistent workflow references, demo isolation, one OWNER per workspace and task completion tracking.
 - `0002_demo.sql`: `create_demo_workspace()` (fictional seed, built inside Postgres) and `cleanup_expired()` (one-statement cron cleanup in a safe order).

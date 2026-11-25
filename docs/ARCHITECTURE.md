@@ -41,6 +41,7 @@ One Cloudflare Worker named `doingall`:
 | @types/node | 24.19.2 (matches Node 24) |
 | @types/react / @types/react-dom | 19.3.1 / 19.3.0 |
 
+| zod | 4.6.7, used via **`zod/mini`** (same engine, tree-shakable API). The classic `zod` import made the Worker 114 KB gzip; `zod/mini` brought it to 87 KB. |
 | @neondatabase/serverless | 1.2.1 (HTTP `sql.query()` / `sql.transaction([...])` in the Worker; WebSocket `Client` only in `scripts/migrate.ts`) |
 | @electric-sql/pglite | **0.5.17**: deliberately not the latest (0.6.0 = Postgres 19). 0.5.17 runs **Postgres 18.7**, exactly the version of the Neon project. A test and `db:check` both assert major version 18. |
 

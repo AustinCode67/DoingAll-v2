@@ -1,15 +1,15 @@
 import type { Context } from 'hono';
 import type { ContentfulStatusCode } from 'hono/utils/http-status';
-import type { ApiErrorBody, ErrorCode } from '../../shared/api';
+import type { ApiErrorBody, ErrorCode, ValidationIssue } from '../../shared/api';
 import type { AppEnv } from '../types';
 
 /** An expected error whose message is safe to show to the user. */
 export class ApiError extends Error {
   readonly status: ContentfulStatusCode;
   readonly code: ErrorCode;
-  readonly details: unknown[] | undefined;
+  readonly details: ValidationIssue[] | undefined;
 
-  constructor(status: ContentfulStatusCode, code: ErrorCode, message: string, details?: unknown[]) {
+  constructor(status: ContentfulStatusCode, code: ErrorCode, message: string, details?: ValidationIssue[]) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
@@ -23,7 +23,7 @@ export function errorResponse(
   status: ContentfulStatusCode,
   code: ErrorCode,
   message: string,
-  details?: unknown[],
+  details?: ValidationIssue[],
 ) {
   const body: ApiErrorBody = {
     error: { code, message, ...(details ? { details } : {}), requestId: c.get('requestId') },
