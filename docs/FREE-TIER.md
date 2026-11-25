@@ -29,6 +29,34 @@ Status: **Phase 0 draft**. Limits were verified against the official docs on **2
 | `@cf/meta/llama-3.2-3b-instruct` status | **Model page shows "Deprecated – 11/20/2026"**, and it is **absent from `wrangler ai models`** on this account (checked 2026-11-24). A replacement must be chosen in Phase 5. | [Model page](https://developers.cloudflare.com/workers-ai/models/llama-3.2-3b-instruct/) |
 | Models needing a paid billing method | kimi-k2.6, kimi-k2.7-code, glm-5.2, glm-5.3, glm-5.3-flash, deepseek-v4-flash-0731, deepseek-v4.1-flash-1017, deepseek-v4-pro-0813, inkling-2-small (as listed on the pricing page). No 2026-07-28 changelog entry about this was found. | [Workers AI pricing](https://developers.cloudflare.com/workers-ai/platform/pricing/), [Workers AI changelog](https://developers.cloudflare.com/workers-ai/changelog/) |
 
+## Workers AI: measured cost per operation (Phase 5, 2026-11-25)
+
+Measured with `npm.cmd run ai:eval` through the production code path (v1 prompts plus the JSON schema in the prompt, strict Zod validation, one retry on malformed output). Neurons = tokens × the published per-model rate. That's our estimate, not Cloudflare's metered figure; the dashboard is authoritative.
+
+**`@cf/ibm-granite/granite-4.0-h-micro`** (1,542 / 10,158 neurons per M input / output tokens), 10 runs per operation:
+
+| Operation | Schema pass (first try) | Avg input tokens | Avg output tokens | Avg neurons | Max neurons | Avg / p95 latency |
+|---|---|---|---|---|---|---|
+| suggest | 10/10 | 588 | 482 | 5.80 | 6.34 | 14.5 s / 16.9 s |
+| refine | 10/10 | 618 | 299 | 3.99 | 4.04 | 9.7 s / 12.4 s |
+| analyze | 10/10 | 647 | 542 | 6.51 | 11.30 | 17.1 s / 28.5 s |
+| recommendations | 10/10 | 626 | 616 | 7.22 | 7.83 | 18.6 s / 21.3 s |
+| **all 40** | **40/40, 0 retries** | | | **5.88 avg** | | **235.1 neurons total** |
+
+The model is not chosen yet: granite's schema reliability is perfect, but its refine and analyze quality was weak (see the Phase 5 report). The pilot runs (1 per operation) also measured `gemma-4-26b-a4b-it` at **91–126 neurons per call** (20× granite), 75–92 s, with 2 of 4 operations failing after hitting the 2,000-token output limit.
+
+### Daily budgets (neurons, retries included)
+
+| Budget (wrangler.jsonc var) | Neurons/day | ≈ granite requests at 5.9 avg |
+|---|---|---|
+| Global, all users (`AI_DAILY_GLOBAL_NEURONS`) | 5,000 (50% of the account's free 10,000) | ~850 |
+| Per signed-in user (`AI_DAILY_USER_NEURONS`) | 300 | ~50 |
+| Per demo user (`AI_DAILY_DEMO_NEURONS`) | 150 | ~25 |
+
+How it is enforced (`worker/ai/service.ts`): before each call, a **worst case** is reserved in `ai_usage.neurons` for this request: both attempts, input estimated at 1 token per 3 characters, and the full output limit (2,200 / 3,200 / 2,000 / 1,800 tokens). With granite that's roughly 40–70 neurons per request. A call only starts if that worst case fits both the user's and the global budget, so concurrent requests cannot overspend. After the call the reservation is replaced by the estimated actual cost. A timeout (cost unknown) keeps the full reservation. When a budget is used up, the request gets the deterministic template ("AI is back after 08:00 Malaysia time").
+
+Headroom: the global budget leaves **5,000 neurons/day** for anything else on the account. Even if every user hit the global budget with granite's worst case, the app cannot exceed 5,000 + one in-flight worst case (~70).
+
 ## Neon Free
 
 | Limit | Value | Source |

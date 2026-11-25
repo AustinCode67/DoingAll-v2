@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts", "vitest.config.ts", "vitest.neon.config.ts", "playwright.config.ts", "scripts", "tests/e2e"]
+  "include": ["vite.config.ts", "vitest.config.ts", "vitest.neon.config.ts", "vitest.ai.config.ts", "playwright.config.ts", "scripts", "tests/e2e"]
 }

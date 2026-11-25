@@ -8,7 +8,7 @@
   "rules": {
     "react/react-in-jsx-scope": "off",
     "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
-    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectDbError"] }]
+    "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectDbError", "expectValid"] }]
   },
   "ignorePatterns": ["dist/**", "worker-configuration.d.ts", "playwright-report/**", "test-results/**"]
 }

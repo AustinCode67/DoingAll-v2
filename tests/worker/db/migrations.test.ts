@@ -21,7 +21,7 @@ afterAll(async () => {
 describe('migrations', () => {
   it('apply cleanly and are recorded with checksums', async () => {
     const files = loadMigrations();
-    expect(files.map((f) => f.version)).toEqual(['0001_init', '0002_demo', '0003_auth_demo']);
+    expect(files.map((f) => f.version)).toEqual(['0001_init', '0002_demo', '0003_auth_demo', '0004_ai_neurons']);
     const rows = await t.db.query<{ version: string; checksum: string }>('SELECT version, checksum FROM schema_migrations ORDER BY version');
     expect(rows).toEqual(files.map((f) => ({ version: f.version, checksum: f.checksum })));
   });
@@ -29,7 +29,7 @@ describe('migrations', () => {
   it('are a no-op when run again', async () => {
     const result = await applyMigrations(pgliteExecutor(t.pg));
     expect(result.applied).toEqual([]);
-    expect(result.alreadyApplied).toEqual(['0001_init', '0002_demo', '0003_auth_demo']);
+    expect(result.alreadyApplied).toEqual(['0001_init', '0002_demo', '0003_auth_demo', '0004_ai_neurons']);
   });
 
   it('refuse to run when an applied file was edited', () => {
@@ -51,7 +51,7 @@ describe('migrations', () => {
       const [state] = await fresh.db.query<{ table_exists: boolean; versions: string[] }>(
         "SELECT to_regclass('public.half_done') IS NOT NULL AS table_exists, array(SELECT version FROM schema_migrations ORDER BY version) AS versions",
       );
-      expect(state).toEqual({ table_exists: false, versions: ['0001_init', '0002_demo', '0003_auth_demo'] });
+      expect(state).toEqual({ table_exists: false, versions: ['0001_init', '0002_demo', '0003_auth_demo', '0004_ai_neurons'] });
     } finally {
       await fresh.close();
     }

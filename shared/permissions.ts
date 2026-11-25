@@ -71,6 +71,11 @@ export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   { method: 'GET', path: '/organizations/:orgId/invitations', level: 'owner' },
   { method: 'POST', path: '/organizations/:orgId/invitations', level: 'owner', note: 'Returns the link once; only its SHA-256 is stored.' },
   { method: 'DELETE', path: '/organizations/:orgId/invitations/:invitationId', level: 'owner', note: 'Revokes a pending invitation.' },
+  { method: 'POST', path: '/organizations/:orgId/ai/suggest-workflow', level: 'write', note: 'AI limit: 6/min per user + daily caps. Returns a draft; never saves.' },
+  { method: 'POST', path: '/organizations/:orgId/ai/refine-workflow', level: 'write', note: 'Returns an edited draft; never saves.' },
+  { method: 'POST', path: '/organizations/:orgId/ai/analyze-workflow', level: 'write', note: 'Read-only review of a draft.' },
+  { method: 'POST', path: '/organizations/:orgId/ai/business-recommendations', level: 'write', note: 'Read-only suggestions from the 13 metrics.' },
+  { method: 'GET', path: '/ai/usage', level: 'signed-in', note: 'Your remaining AI calls today.' },
   {
     method: 'POST',
     path: '/invitations/accept',

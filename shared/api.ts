@@ -242,3 +242,34 @@ export interface Report {
   metrics: Metrics;
   generatedAt: string;
 }
+
+// ---------------------------------------------------------------------------
+// AI (Phase 5)
+// ---------------------------------------------------------------------------
+
+/**
+ * Every AI answer. `source` is "ai" when the model's output passed the strict schema, or
+ * "template" when a deterministic rule-based result was used instead (AI disabled, daily cap
+ * reached, model unavailable, or invalid output twice). Both satisfy the same schema.
+ */
+export interface AiResponse<T> {
+  source: 'ai' | 'template';
+  /** Short calm explanation shown when source is "template". */
+  notice: string | null;
+  result: T;
+  /** Estimated Workers AI neurons the user has left today (UTC day). */
+  neuronsRemainingToday: number;
+}
+
+/** Daily AI budget in neurons (estimated from tokens x published model rates, retries included). */
+export interface AiUsage {
+  neuronsUsedToday: number;
+  neuronBudget: number;
+  neuronsRemainingToday: number;
+  /** AI requests made today. */
+  callsToday: number;
+  /** Next reset (00:00 UTC = 08:00 Malaysia time). */
+  resetsAt: string;
+  /** False when AI is switched off or the shared daily budget is used up (templates still work). */
+  aiAvailable: boolean;
+}

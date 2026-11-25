@@ -49,6 +49,11 @@ a test fails if this file and the code disagree.
 | `GET /organizations/:orgId/invitations` | owner | yes | **403** | **403** | **404** |  |
 | `POST /organizations/:orgId/invitations` | owner | yes | **403** | **403** | **404** | Returns the link once; only its SHA-256 is stored. |
 | `DELETE /organizations/:orgId/invitations/:invitationId` | owner | yes | **403** | **403** | **404** | Revokes a pending invitation. |
+| `POST /organizations/:orgId/ai/suggest-workflow` | write | yes | yes | **403** | **404** | AI limit: 6/min per user + daily caps. Returns a draft; never saves. |
+| `POST /organizations/:orgId/ai/refine-workflow` | write | yes | yes | **403** | **404** | Returns an edited draft; never saves. |
+| `POST /organizations/:orgId/ai/analyze-workflow` | write | yes | yes | **403** | **404** | Read-only review of a draft. |
+| `POST /organizations/:orgId/ai/business-recommendations` | write | yes | yes | **403** | **404** | Read-only suggestions from the 13 metrics. |
+| `GET /ai/usage` | signed-in | yes | yes | yes | yes | Your remaining AI calls today. |
 | `POST /invitations/accept` | signed-in | yes | yes | yes | yes | Your account email must match the invitation. Demo accounts cannot join. |
 
 ## Rules beyond the level

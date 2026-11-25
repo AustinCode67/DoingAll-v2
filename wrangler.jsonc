@@ -31,9 +31,10 @@
     "APP_ORIGIN": "https://doingall.austinyap0321.workers.dev",
     // Placeholder until the model is chosen in Phase 5; AI routes use the template fallback.
     "AI_MODEL": "template-only",
-    "AI_DAILY_GLOBAL_CAP": "200",
-    "AI_DAILY_USER_CAP": "15",
-    "AI_DAILY_DEMO_CAP": "8",
+    // Daily AI budgets in estimated neurons (retries included), UTC day. Free allowance: 10,000/day per account.
+    "AI_DAILY_GLOBAL_NEURONS": "5000",
+    "AI_DAILY_USER_NEURONS": "300",
+    "AI_DAILY_DEMO_NEURONS": "150",
     "DEMO_ACTIVE_CAP": "300"
   }
   // DATABASE_URL is a secret: never in this file.

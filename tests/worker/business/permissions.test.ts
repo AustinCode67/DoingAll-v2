@@ -183,6 +183,27 @@ const cases = (): Case[] => {
       invalid: async () => ({ path: `${b()}/invitations/${randomUUID()}`, status: 404 }),
     },
     {
+      method: 'POST', route: '/organizations/:orgId/ai/suggest-workflow', success: 200,
+      prepare: async () => ({ path: `${b()}/ai/suggest-workflow`, json: { goal: 'Onboard new retail clients' } }),
+      invalid: async () => ({ path: `${b()}/ai/suggest-workflow`, json: { goal: 'hi' }, status: 400 }),
+    },
+    {
+      method: 'POST', route: '/organizations/:orgId/ai/refine-workflow', success: 200,
+      prepare: async () => ({ path: `${b()}/ai/refine-workflow`, json: { instruction: 'Make it faster please', workflow: { name: 'Flow', description: 'A flow', steps: [{ title: 'A', description: 'Do A', priority: 'LOW', dueInDays: 4 }] } } }),
+      invalid: async () => ({ path: `${b()}/ai/refine-workflow`, json: { instruction: 'Make it faster', workflow: { name: 'Flow', description: 'x', steps: [] } }, status: 400 }),
+    },
+    {
+      method: 'POST', route: '/organizations/:orgId/ai/analyze-workflow', success: 200,
+      prepare: async () => ({ path: `${b()}/ai/analyze-workflow`, json: { workflow: { name: 'Flow', description: 'A flow', steps: [{ title: 'A', description: 'Do A', priority: 'LOW', dueInDays: 1 }] } } }),
+      invalid: async () => ({ path: `${b()}/ai/analyze-workflow`, json: { workflow: { name: 'Flow', description: 'A flow', steps: [{ title: 'A', description: 'Do A', priority: 'LOW', extra: 1 }] } }, status: 400 }),
+    },
+    {
+      method: 'POST', route: '/organizations/:orgId/ai/business-recommendations', success: 200,
+      prepare: async () => ({ path: `${b()}/ai/business-recommendations` }),
+      noInput: 'no body (uses the workspace metrics)',
+    },
+    { method: 'GET', route: '/ai/usage', success: 200, prepare: async () => ({ path: '/api/v1/ai/usage' }), noInput: 'no parameters' },
+    {
       // Each signed-in actor accepts an invitation sent to their own email, in a fresh workspace.
       method: 'POST', route: '/invitations/accept', success: 200,
       prepare: async (actor) => {
@@ -255,12 +276,14 @@ describe('routes without an invalid-input test', () => {
       .map((c) => ({ route: `${c.method} ${c.route}`, reason: c.noInput }));
     expect(exempt.every((e) => typeof e.reason === 'string' && e.reason.length > 0)).toBe(true);
     expect(exempt.map((e) => e.route).sort()).toEqual([
+      'GET /ai/usage',
       'GET /organizations',
       'GET /organizations/:orgId',
       'GET /organizations/:orgId/dashboard',
       'GET /organizations/:orgId/invitations',
       'GET /organizations/:orgId/members',
       'GET /organizations/:orgId/reports',
+      'POST /organizations/:orgId/ai/business-recommendations',
     ]);
   });
 });

@@ -9,6 +9,7 @@ import { rateLimit, userOrIp } from './middleware/rate-limit';
 import { requestContext } from './middleware/request-context';
 import { loadSession } from './middleware/session';
 import { authRoutes } from './routes/auth';
+import { aiUsageRoutes } from './routes/ai';
 import { demoRoutes } from './routes/demo';
 import { organizationRoutes, workspaceRoutes } from './routes/organizations';
 import { acceptRoutes } from './routes/team';
@@ -50,6 +51,7 @@ export function createApp({ getDb = neonDbFactory }: AppDeps = {}) {
   app.route('/api/v1/organizations', organizationRoutes);
   app.route('/api/v1/organizations/:orgId', workspaceRoutes);
   app.route('/api/v1/invitations', acceptRoutes);
+  app.route('/api/v1/ai', aiUsageRoutes);
 
   app.notFound((c) =>
     c.req.path === '/api' || c.req.path.startsWith('/api/')
