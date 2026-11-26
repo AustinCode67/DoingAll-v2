@@ -16,7 +16,7 @@ One Cloudflare Worker named `doingall`:
 
 | Config | Covers | Runtime types |
 |---|---|---|
-| `tsconfig.app.json` | `src/`, `shared/` | DOM + `vite/client` |
+| `tsconfig.app.json` | `src/`, `shared/`, `tests/app/` | DOM + `vite/client` |
 | `tsconfig.worker.json` | `worker/`, `shared/`, `tests/worker/` | `worker-configuration.d.ts` (from `wrangler types`) + `node` (nodejs_compat) |
 | `tsconfig.node.json` | configs, `scripts/`, `tests/e2e/` | `node` (scripts run with Node type stripping) |
 

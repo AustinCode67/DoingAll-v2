@@ -1,5 +1,5 @@
 // Uses the real API and the Neon dev branch (4 calls to the 10/min AUTH_LIMITER per run).
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures.ts';
 import { E2E_PASSWORD, e2eEmail, expectNoSeriousA11yIssues, trackSignedInUser } from './helpers.ts';
 
 test.describe.configure({ mode: 'serial' });

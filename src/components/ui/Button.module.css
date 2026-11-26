@@ -89,6 +89,7 @@
 }
 
 .icon {
+  flex: none; /* never squeezed below the 44 px tap target by a crowded row */
   width: var(--touch-target);
   padding: 0;
 }

@@ -1,5 +1,20 @@
 # Changelog
 
+## Phase 7: workspace UI (2026-11-27)
+- App shell: skip link, header, sidebar that becomes a focus-trapped **drawer below 768 px**, demo banner (always visible, with Reset demo), focus moves to the page content after navigating.
+- Screens: workspace picker and create, dashboard (KPIs link to filtered lists; status chart is text-first), customers, tasks (**list and board**, labelled status select instead of drag-only), workflow builder (1-20 steps, reorder by buttons, draft/activate/launch with a per-dialog `Idempotency-Key`), runs (progress follows task status, refreshes on tab focus, no polling), AI Studio, team and invitation links, reports, settings.
+- AI Studio works on one reviewable draft: suggest or load a saved workflow, then refine, analyze and edit it, and save it as a normal draft. Every result shows "AI-generated" or "Rule-based". AI never writes data.
+- Roles: OWNER/ADMIN/MEMBER decide what is shown (`can()` from `shared/permissions.ts`); the API enforces the same rules (tested: a member's API write gets 403).
+- Each page is its own lazy chunk. The bundle check now follows nested lazy imports: largest page (AI Studio) needs 134.7 KB gzip against 200 KB; landing 103.7 KB against 120 KB.
+- Filters, search and page live in the URL. A delayed search update can no longer undo a navigation (found by the full E2E run).
+- Tests: demo journey and registered-user journey, axe on all 14 screens, five widths with screenshots, the mobile drawer, and 33 unit tests for the form and URL logic (`tests/app/`). See `docs/TESTING.md`.
+
+## Phase 6: design system, landing and authentication UI (2026-11-26)
+- Tokens, global styles and 15 accessible components (Button, Field, Dialog with focus trap, Toast, Table with card fallback, Tabs, Pagination, ...).
+- Landing page with working "Try the live demo", login, register, join (token moved out of the URL) and 404.
+- API client with the "Waking up the database..." notice after 1.5 s, one query retry, no mutation retries; `/api/warm` pre-warm at most once per 4 minutes.
+- Playwright + axe: zero serious or critical findings, five widths, reduced motion, layout shift.
+
 ## Phase 5: AI (2026-11-25/26)
 - Four v1 AI contracts ported (verbatim system prompts, strict `zod/mini` schemas), model adapters, one retry on malformed output only, 90 s hard timeout.
 - Model chosen by measurement: **granite-4.0-h-micro** (40/40 schema-valid, ~5.9 neurons/call). gemma measured at 91–126 neurons/call with failures.

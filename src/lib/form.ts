@@ -1,6 +1,6 @@
-import { ApiError } from '../../lib/api';
-import { errorMessage } from '../../lib/session';
-import type { FormError } from '../../components/ui/ErrorSummary';
+import { ApiError } from './api';
+import { errorMessage } from './session';
+import type { FormError } from '../components/ui/ErrorSummary';
 
 interface Issue {
   path: readonly PropertyKey[];

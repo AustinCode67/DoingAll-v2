@@ -1,0 +1,75 @@
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+}
+
+.stepsTitle {
+  margin-top: var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.steps {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+}
+
+.legend {
+  padding: 0 var(--space-2);
+  font-weight: 800;
+  color: var(--color-blue);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+}
+
+.stepActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.limit {
+  margin-top: var(--space-2);
+  color: var(--color-muted);
+}
+
+.readStep {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+}
+
+.readTitle {
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}

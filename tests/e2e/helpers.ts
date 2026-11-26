@@ -5,6 +5,9 @@ import { expect, type Page, type TestInfo } from '@playwright/test';
 
 export const WIDTHS = [320, 390, 820, 1280, 1440] as const;
 
+/** The origin the API accepts writes from (APP_ORIGIN in .dev.vars is http://localhost:5173). */
+export const APP_ORIGIN = process.env.E2E_BASE_URL ?? 'http://localhost:5173';
+
 /** True when running against `vite dev` (the dev-only component gallery exists there). */
 export const IS_DEV_SERVER = !process.env.E2E_BASE_URL;
 
@@ -45,4 +48,27 @@ export async function expectNoSeriousA11yIssues(page: Page, testInfo: TestInfo, 
     .filter((v) => v.impact === 'serious' || v.impact === 'critical')
     .map((v) => `${v.impact}: ${v.id} (${v.help}) at ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
   expect(serious, `axe serious/critical issues on ${label}`).toEqual([]);
+}
+
+/** Visible controls smaller than 44x44 px. Links inside running text are exempt (WCAG 2.5.8 inline exception). */
+export function smallTargets(page: Page) {
+  return page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [role="tab"]')]
+      .filter((el) => {
+        // A checkbox or radio inside a <label> is toggled by tapping the whole label, so measure that.
+        const isToggle = el instanceof HTMLInputElement && (el.type === 'checkbox' || el.type === 'radio');
+        const r = (isToggle ? (el.closest('label') ?? el) : el).getBoundingClientRect();
+        const s = getComputedStyle(el);
+        if (r.width === 0 || r.height === 0 || s.visibility === 'hidden' || r.bottom <= 0) return false; // hidden or the off-screen skip link
+        if (el.tagName === 'A' && s.display === 'inline') return false;
+        return r.width < 44 || r.height < 44;
+      })
+      .map((el) => `${el.tagName.toLowerCase()} "${(el.getAttribute('aria-label') ?? el.textContent ?? '').trim().slice(0, 40)}" ${Math.round(el.getBoundingClientRect().width)}x${Math.round(el.getBoundingClientRect().height)}`),
+  );
+}
+
+/** Waits until the page's skeleton loaders are gone and the network is quiet. */
+export async function waitForLoaded(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle');
+  await expect(page.getByRole('status').filter({ hasText: /^(Loading|Waking)/ })).toHaveCount(0);
 }

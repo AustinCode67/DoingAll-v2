@@ -20,5 +20,5 @@
     "erasableSyntaxOnly": true,
     "skipLibCheck": true
   },
-  "include": ["src", "shared"]
+  "include": ["src", "shared", "tests/app"]
 }

@@ -11,7 +11,7 @@ import { landingPath, useLogin, useSession } from '../../lib/session';
 import { useWarmDatabase } from '../../lib/warm';
 import { DemoButton } from '../demo/DemoButton';
 import { AuthShell } from './AuthShell';
-import { fieldError, issuesToErrors, serverErrors } from './form';
+import { fieldError, issuesToErrors, serverErrors } from '../../lib/form';
 import styles from './Auth.module.css';
 
 const FIELDS = ['email', 'password'] as const;

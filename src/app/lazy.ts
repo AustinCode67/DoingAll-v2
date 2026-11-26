@@ -3,7 +3,12 @@
 // their password, or clicks "Try the live demo") so the workspace chunk is ready on arrival.
 import { lazy } from 'react';
 
-export const loadWorkspace = () => import('../features/workspace/WorkspaceRoute');
+// Prefetching the workspace also prefetches its first screen (the dashboard), so after login or
+// "Try the live demo" nothing is left to download except data.
+export const loadWorkspace = () => {
+  void import('../features/workspace/pages').then((m) => m.loadDashboard());
+  return import('../features/workspace/WorkspaceRoute');
+};
 
 export const LoginPage = lazy(() => import('../features/auth/LoginPage').then((m) => ({ default: m.LoginPage })));
 export const RegisterPage = lazy(() => import('../features/auth/RegisterPage').then((m) => ({ default: m.RegisterPage })));

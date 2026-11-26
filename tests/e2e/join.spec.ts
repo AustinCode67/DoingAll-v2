@@ -1,5 +1,5 @@
 // The invitation flow end to end, against the real API and the Neon dev branch.
-import { expect, test } from '@playwright/test';
+import { expect, ipHeaders, test } from './fixtures.ts';
 import { E2E_PASSWORD, e2eEmail, expectNoSeriousA11yIssues, originHeader, stubWarm, trackSignedInUser, trackUser } from './helpers.ts';
 
 test('join without a token explains the link is incomplete', async ({ page }) => {
@@ -23,7 +23,7 @@ test('owner invites by link; the invitee registers and accepts', async ({ browse
   const inviteeEmail = e2eEmail('invitee');
 
   // Owner: set up through the API (the workspace screens arrive in Phase 7).
-  const owner = await browser.newPage();
+  const owner = await (await browser.newContext({ extraHTTPHeaders: ipHeaders() })).newPage();
   await owner.goto('/');
   const headers = originHeader(owner);
   const reg = await owner.request.post('/api/v1/auth/register', { data: { fullName: 'E2E Owner', email: ownerEmail, password: E2E_PASSWORD }, headers });
@@ -38,7 +38,7 @@ test('owner invites by link; the invitee registers and accepts', async ({ browse
   await owner.close();
 
   // Invitee: opens the link signed out, creates an account, returns to /join and accepts.
-  const context = await browser.newContext();
+  const context = await browser.newContext({ extraHTTPHeaders: ipHeaders() });
   const page = await context.newPage();
   await page.goto(`/join#token=${token}`);
   await page.getByRole('link', { name: 'Create an account' }).click();
@@ -54,7 +54,8 @@ test('owner invites by link; the invitee registers and accepts', async ({ browse
 
   await page.getByRole('button', { name: 'Accept invitation' }).click();
   await expect(page).toHaveURL(new RegExp(`/app/w/${orgId}$`), { timeout: 30_000 });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('E2E Join Test Co');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
+  await expect(page.getByTestId('workspace-name')).toHaveText('E2E Join Test Co');
   expect(await page.evaluate(() => sessionStorage.getItem('doingall.inviteToken'))).toBeNull();
   await context.close();
 });

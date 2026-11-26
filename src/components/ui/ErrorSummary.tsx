@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { AlertCircle } from 'lucide-react';
 import styles from './ErrorSummary.module.css';
 
@@ -18,13 +18,14 @@ export interface FormError {
  */
 export function ErrorSummary({ errors, title = 'There is a problem', autoFocus = true }: { errors: FormError[]; title?: string; autoFocus?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
+  const titleId = useId();
   useEffect(() => {
     if (autoFocus && errors.length) ref.current?.focus();
   }, [errors, autoFocus]);
   if (!errors.length) return null;
   return (
-    <div ref={ref} className={styles.summary} role="alert" tabIndex={-1} aria-labelledby="error-summary-title">
-      <h2 id="error-summary-title" className={styles.title}>
+    <div ref={ref} className={styles.summary} role="alert" tabIndex={-1} aria-labelledby={titleId}>
+      <h2 id={titleId} className={styles.title}>
         <AlertCircle size={20} aria-hidden="true" /> {title}
       </h2>
       <ul className={styles.list}>

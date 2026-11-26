@@ -38,6 +38,21 @@ export default async function globalTeardown(): Promise<void> {
   // then the users (sessions, memberships and AI usage cascade).
   const orgs = await sql.query(`DELETE FROM organizations WHERE created_by IN (${targets}) RETURNING id`, [ids]);
   const users = await sql.query(`DELETE FROM app_users WHERE id IN (${targets}) RETURNING id`, [ids]);
+  // Every demo workspace is seeded with three fictional teammates (separate demo user rows). Once
+  // their workspace is gone they belong to nobody, so remove them too. Same guards as the
+  // production cleanup_expired(): never a user with a session, a membership, or anything they created.
+  const teammates = await sql.query(
+    `DELETE FROM app_users u
+      WHERE u.is_demo
+        AND NOT EXISTS (SELECT 1 FROM sessions s WHERE s.user_id = u.id)
+        AND NOT EXISTS (SELECT 1 FROM organization_memberships m WHERE m.user_id = u.id)
+        AND NOT EXISTS (SELECT 1 FROM organizations o WHERE o.created_by = u.id)
+        AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.created_by = u.id)
+        AND NOT EXISTS (SELECT 1 FROM workflows w WHERE w.created_by = u.id)
+        AND NOT EXISTS (SELECT 1 FROM workflow_runs r WHERE r.started_by = u.id)
+        AND NOT EXISTS (SELECT 1 FROM member_invitations i WHERE i.invited_by = u.id)
+      RETURNING u.id`,
+  );
   rmSync(CREATED_USERS_FILE, { force: true });
-  console.log(`[e2e teardown] Deleted ${users.length} test user(s) and ${orgs.length} workspace(s) from the Neon dev branch.`);
+  console.log(`[e2e teardown] Deleted ${users.length + teammates.length} test user(s) and ${orgs.length} workspace(s) from the Neon dev branch.`);
 }

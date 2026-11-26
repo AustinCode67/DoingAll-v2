@@ -10,7 +10,7 @@ import { safeNext } from '../../lib/safe-next';
 import { landingPath, useRegister, useSession } from '../../lib/session';
 import { useWarmDatabase } from '../../lib/warm';
 import { AuthShell } from './AuthShell';
-import { fieldError, issuesToErrors, serverErrors } from './form';
+import { fieldError, issuesToErrors, serverErrors } from '../../lib/form';
 import styles from './Auth.module.css';
 
 const FIELDS = ['fullName', 'email', 'password'] as const;
