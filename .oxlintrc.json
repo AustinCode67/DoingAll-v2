@@ -7,6 +7,7 @@
   },
   "rules": {
     "react/react-in-jsx-scope": "off",
+    "jsx-a11y/prefer-tag-over-role": "off",
     "import/no-unassigned-import": ["warn", { "allow": ["**/*.css"] }],
     "vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "expectDbError", "expectValid"] }]
   },

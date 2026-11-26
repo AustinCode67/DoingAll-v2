@@ -1,0 +1,41 @@
+.orbit {
+  display: block;
+  width: min(420px, 100%);
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.ringSlow,
+.ringFast,
+.ringTilt {
+  transform-origin: 210px 210px;
+  transform-box: view-box;
+}
+
+.ringSlow {
+  animation: turn 48s linear infinite;
+}
+
+.ringFast {
+  animation: turn 26s linear infinite reverse;
+}
+
+.ringTilt {
+  animation: turn 36s linear infinite;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Frozen (not just slowed) for visitors who ask for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .ringSlow,
+  .ringFast,
+  .ringTilt {
+    animation: none !important;
+  }
+}

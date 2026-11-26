@@ -1,0 +1,28 @@
+.summary {
+  padding: var(--space-4);
+  border: 2px solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  background: #2a1720;
+}
+
+.summary:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-lg);
+  color: var(--color-danger);
+}
+
+.list {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.list a {
+  color: var(--color-text);
+}

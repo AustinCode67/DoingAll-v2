@@ -12,6 +12,7 @@
     "dev:ai": "vite --mode ai",
     "build": "vite build",
     "preview": "vite build && vite preview",
+    "preview:e2e": "vite build && vite preview --port 5173 --strictPort",
     "typecheck": "tsc -b",
     "lint": "oxlint --deny-warnings",
     "test": "vitest run",
@@ -22,15 +23,19 @@
     "db:check": "node scripts/db-check.ts",
     "cf-typegen": "wrangler types --strict-vars=false",
     "docs:permissions": "node scripts/gen-permissions-doc.ts",
-    "check": "npm run typecheck && npm run lint && npm run test && npm run build",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run check:bundle",
+    "check:bundle": "node scripts/check-bundle.ts",
     "deploy:dry": "vite build && wrangler deploy --dry-run",
     "deploy": "vite build && wrangler deploy"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.1",
+    "@tanstack/react-query": "5.108.4",
     "hono": "4.13.22",
+    "lucide-react": "1.81.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-router": "8.5.3",
     "zod": "4.6.7"
   },
   "devDependencies": {

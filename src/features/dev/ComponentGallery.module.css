@@ -1,0 +1,30 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* children may shrink below their min-content width */
+  gap: var(--space-5);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+.page > h1 {
+  font-size: var(--text-2xl);
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 480px;
+  margin-top: var(--space-4);
+}

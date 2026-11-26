@@ -1,0 +1,12 @@
+.wrap {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4);
+}
+
+.title {
+  font-size: var(--text-2xl);
+  text-align: center;
+}

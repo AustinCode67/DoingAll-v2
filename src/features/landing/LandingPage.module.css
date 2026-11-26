@@ -1,0 +1,224 @@
+/* The hero glow reaches past the content width; clip it so the page never scrolls sideways.
+   `clip` (unlike `hidden`) does not create a scroll container. */
+.landing {
+  overflow-x: clip;
+}
+
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: var(--space-6);
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4);
+  isolation: isolate;
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: -10% -20% auto;
+  height: 520px;
+  z-index: -1;
+  background:
+    radial-gradient(40% 50% at 75% 40%, #7c9cff33, transparent 70%),
+    radial-gradient(35% 45% at 20% 20%, #a78bfa22, transparent 70%);
+  pointer-events: none;
+}
+
+.eyebrow {
+  color: var(--color-cyan);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-size: var(--text-sm);
+}
+
+.title {
+  margin-top: var(--space-3);
+  font-size: var(--text-hero);
+  font-weight: 850;
+  letter-spacing: -0.02em;
+}
+
+.gradient {
+  display: inline-block;
+  background: var(--gradient-brand);
+  background-clip: text;
+  color: transparent;
+}
+
+.lead {
+  margin-top: var(--space-4);
+  max-width: 54ch;
+  font-size: var(--text-lg);
+  color: var(--color-muted);
+}
+
+.ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+}
+
+.note {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.heroArt {
+  display: flex;
+  justify-content: center;
+}
+
+.section {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4);
+  scroll-margin-top: 72px;
+}
+
+.sectionTitle {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-5);
+}
+
+.sectionLead {
+  max-width: 64ch;
+  margin-bottom: var(--space-5);
+  color: var(--color-muted);
+}
+
+.modules {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.module {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+}
+
+.module h3 {
+  font-size: var(--text-lg);
+}
+
+.module p {
+  color: var(--color-muted);
+}
+
+.moduleIcon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-blue);
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--color-surface), var(--color-raised));
+}
+
+.step h3 {
+  font-size: var(--text-lg);
+}
+
+.step p {
+  color: var(--color-muted);
+}
+
+.stepNumber {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  font-size: var(--text-2xl);
+  font-weight: 850;
+  color: #a9bdff40;
+}
+
+.stepIcon {
+  color: var(--color-violet);
+}
+
+.stackTitle {
+  margin-top: var(--space-6);
+  font-size: var(--text-lg);
+}
+
+.stack {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-stroke-strong);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+
+.portfolio {
+  margin-top: var(--space-5);
+}
+
+.portfolio a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-target);
+}
+
+@media (max-width: 1023px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding-top: var(--space-6);
+  }
+
+  .heroArt {
+    order: -1;
+  }
+
+  .heroArt svg {
+    width: min(260px, 70vw);
+  }
+}
+
+@media (max-width: 479px) {
+  .ctas > * {
+    width: 100%;
+  }
+}

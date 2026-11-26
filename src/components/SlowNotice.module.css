@@ -1,0 +1,21 @@
+.wrap {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  z-index: 950;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.notice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-stroke-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  box-shadow: var(--shadow);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
