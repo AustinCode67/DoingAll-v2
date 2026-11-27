@@ -117,4 +117,4 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
 3. **Test data in production: cleaned up.** The throw-away account from the timing run was deleted by Austin in the Neon SQL editor (`production` branch); a count afterwards showed 0 matching accounts. The demo workspaces from the smoke tests are removed by the 6-hourly cleanup within 24 hours of each test.
 4. **Neon compute hours:** nothing was measured. Watch the month's CU-hours in the Neon console (the estimate in `FREE-TIER.md` is a worst case of about 65 of 100).
 5. wrangler has a newer version (4.169.0). Deliberately not updated during the deploy.
-6. **Phone click-through is still pending** (Austin to test the live site on a real phone: demo start, a few screens, the drawer menu, the sign-in form). Everything else in the checks above ran from a desktop browser or from scripts.
+6. **Real-phone click-through:** done 2026-11-28, no problems found. Not yet checked: Safari and Firefox on a real device.
