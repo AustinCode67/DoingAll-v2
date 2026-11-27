@@ -85,7 +85,21 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
 
 ### Open items
 1. **Lighthouse Performance is 86 live (target 90).** See above. Not deployed: any further change, which would need its own approval.
-2. **Worker CPU time per request** (limit 10 ms) is **not measured**. Read the CPU time chart (percentiles for the whole Worker) in the Cloudflare dashboard under Workers & Pages, `doingall`, Metrics, and record p50, p99 and max here.
+2. **WATCH ITEM: Worker CPU time per request** (limit 10 ms on Workers Free). Measured by Austin in the Cloudflare dashboard (Workers & Pages, `doingall`, Metrics), last 24 hours, read on 2026-11-28: **90 invocations, 0 errors**.
+
+   | Percentile | CPU time |
+   |---|---|
+   | P50 | **1.41 ms** |
+   | P90 | **2.85 ms** |
+   | P99 | **4.01 ms** |
+   | P999 chart | a **short peak near 9 ms**, cause **not identified** |
+
+   Typical requests use well under a third of the limit, but the peak leaves only about 1 ms of margin. Read these numbers with care: the sample is small (90 invocations, so P99 and P999 each rest on one or two requests), the traffic was very likely mostly our own tests (smoke tests, Lighthouse, timing runs), and the dashboard shows the **whole Worker, not per route**.
+
+   What to do:
+   1. **Re-check after a few days of normal use** and record the new P50, P99 and peak here.
+   2. **Look at the Worker's errors for CPU-limit failures** (Cloudflare reports them as error 1102, "Worker exceeded resource limits"). Zero so far.
+   3. **If the peak repeats**, find the heaviest route from Workers Logs / Observability events (check whether they carry the CPU time per invocation) and consider lazy-loading the AI and Zod code or trimming that route.
 3. **Test data left in production:** one demo workspace from the smoke test (removed by the 6-hourly cleanup within 24 hours) and one throw-away account from the timing run, which Austin deletes in the Neon SQL editor (`production` branch):
    ```sql
    delete from app_users where email = 'timing-mwz6fgnl-c2fh@example.test';

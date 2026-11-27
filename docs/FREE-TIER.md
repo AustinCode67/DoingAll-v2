@@ -100,7 +100,9 @@ Headroom: the global budget leaves **5,000 neurons/day** for anything else on th
 
 ### Worker CPU (limit: 10 ms per request)
 
-**Not measured yet.** The design keeps CPU low: bcrypt runs inside Postgres, lists are paginated, multi-row writes are single SQL statements, and the Worker bundle is 119 KB gzip. The p50/p99/max per route are measured on the deployed Worker in Phase 9. If a route exceeds 10 ms the request fails, so Phase 9 is the real test.
+The design keeps CPU low: bcrypt runs inside Postgres, lists are paginated, multi-row writes are single SQL statements, and the Worker bundle is 120 KB gzip.
+
+**Measured on the deployed Worker** (Cloudflare dashboard, last 24 hours, read 2026-11-28; 90 invocations, 0 errors): **P50 1.41 ms, P90 2.85 ms, P99 4.01 ms**, with a **short peak near 9 ms** on the P999 chart whose cause is not identified. The limit is 10 ms, and a request that exceeds it fails. These are whole-Worker percentiles, not per route, from a small sample that was mostly our own test traffic, so the peak is the number to watch. **WATCH ITEM:** re-check after a few days of normal use; see `DEPLOYMENT.md` open item 2 for what to do if the peak repeats.
 
 ### Neon compute (limit: 100 CU-hours a month)
 
@@ -154,7 +156,7 @@ Everything below was **measured** against `https://doingall.austinyap0321.worker
 | Does **Workers AI** work on Free with the chosen model? | **Yes.** One production call to suggest-workflow answered `source=ai` with 7 steps in 14.0 s. |
 | Worker size and startup | Bundle 432.5 KB (120.4 KB gzip). Total upload 422.39 KiB (116.75 KiB gzip). Worker startup 29 ms (limit 1 s). |
 | Cost of waking Neon | Cold sign-in without pre-warm: median **1,031 ms** (1,018 to 1,354). Warm: median **142 ms** (128 to 177). So a cold database adds about 0.9 s, which the pre-warm call hides: with pre-warm, median **238 ms** (212 to 440). |
-| **CPU time per request** (limit 10 ms) | **Not measured.** No request in the smoke test (12 checks), the rate-limit probe (14 requests) or the timing runs (about 30 requests) failed with Cloudflare's CPU-limit error, but that is not a measurement. Read the Worker's CPU time chart in the Cloudflare dashboard (Workers & Pages, `doingall`, Metrics). It shows percentiles for the whole Worker, not per route. |
+| **CPU time per request** (limit 10 ms) | **Measured in the dashboard (last 24 h, read 2026-11-28; 90 invocations, 0 errors): P50 1.41 ms, P90 2.85 ms, P99 4.01 ms, with a short peak near 9 ms on the P999 chart (cause not identified).** Typical requests use under a third of the limit, but the peak leaves about 1 ms of margin. **WATCH ITEM**: whole-Worker percentiles from a small sample of mostly our own test traffic; see `DEPLOYMENT.md` open item 2 for the re-check plan. |
 
 ### Lighthouse mobile on the live landing page (2026-11-27, before the hero performance fix)
 

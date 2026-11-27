@@ -1,13 +1,15 @@
 # Changelog
 
-## Phase 9: first production deploy (2026-11-27)
-- **Deployed once** to `https://doingall.austinyap0321.workers.dev` (Worker `doingall`, Neon `production` branch migrated). Versions, order of steps, rollback note and the production checks are in `docs/DEPLOYMENT.md`.
+## Phase 9: production deployment (closed 2026-11-28)
+- **Deployed twice** (2026-11-27) to `https://doingall.austinyap0321.workers.dev` (Worker `doingall`, Neon `production` branch migrated). Versions, order of steps, rollback note and the production checks are in `docs/DEPLOYMENT.md`.
 - **New safety tools:** a deploy guard (deletes the `.dev.vars` copy the build leaves in `dist/` and stops the deploy on any secret file, secret value or wrong Worker name), `db:target` (compares which Neon endpoint two env files point at, without connecting; it caught a wrong paste), a smoke test and a login-timing script.
 - **Rate limiting fails open on anything that is not an explicit `success: false`**, so a missing, throwing or malformed binding can never block or 500 requests. Tests cover 7 failure variants across all four limiters.
 - **Production results:** smoke test 12 of 12; sign-in median 142 ms warm, 238 ms cold with pre-warm, 1,031 ms cold without; the Rate Limiting binding, a Cron Trigger and Workers AI (granite) all work on Workers Free; Lighthouse mobile 87 / 100 / 100 / 100 (Performance misses the 90 target).
 - **Hero performance fix** (commit `89af05d`): the orbit became separately rotated layers and the connector lights moved to transform/opacity-only animations, with an off-screen pause.
 - **Second deploy** (version `78ec0342-d3bc-46ff-ad91-9778df228a82`, 17:10 UTC) shipped it. The smoke test passed 12 of 12 again. **Live Lighthouse mobile: 86 / 100 / 100 / 100 (second run 85), no better than the 87 before, and the Performance target of 90 is still missed.** Rendering fell from 1.2–1.5 s to about 70 ms and Speed Index improved, but TBT stays at 500 ms because FCP (0.8 s) comes before the page-wide layout work. The local-preview score of 99 was partly an artifact of a later FCP there, so local numbers should not be used for this target. Next idea: `content-visibility: auto` on below-the-fold sections, measured on the live site (see `DEPLOYMENT.md`).
-- **Still open:** Worker CPU time per request (dashboard), deletion of one throw-away timing account, and the Performance score of 90.
+- **Worker CPU measured** (dashboard, last 24 h, 90 invocations, 0 errors): P50 1.41 ms, P90 2.85 ms, P99 4.01 ms, short peak near 9 ms on the P999 chart (cause not identified) against the 10 ms limit. Recorded as a **watch item** with a re-check plan in `docs/DEPLOYMENT.md`.
+- **Phase 9 is closed.** Everything the brief asked for in Phase 9 was done, with these results against the brief's targets: sign-in times **met**; smoke checks **met** (12 of 12, twice); Lighthouse Accessibility, Best Practices and SEO **met**; Lighthouse Performance **missed** (86 against 90); Worker CPU **under the limit** with a watch item.
+- **Carried forward (not blocking):** the Lighthouse Performance score of 90 (next idea: `content-visibility: auto`, measured live); the CPU watch item; deleting one throw-away timing account in the Neon SQL editor; Phase 10 (README, GitHub, link preview) needs its own approvals.
 - `docs/FREE-TIER.md`: the Workers Logs row now has the terms that apply from 1 Dec 2026 (Free: 0.5 GB/day, 7 days, ingestion stops at the limit, nothing billed), plus a section on what the first deploy showed.
 
 ## Phase 8: quality gate (2026-11-27)
