@@ -98,7 +98,7 @@ Full write-up, including the risks I accepted: **[docs/SECURITY.md](docs/SECURIT
 You need Node 22.12 or newer and a free [Neon](https://neon.com) account. In PowerShell use `npm.cmd` and `npx.cmd`; on macOS or Linux plain `npm` and `npx` work.
 
 ```powershell
-git clone <repository-url>
+git clone https://github.com/AustinCode67/DoingAll-v2.git
 cd DoingAll-v2
 npm.cmd ci
 Copy-Item .dev.vars.example .dev.vars

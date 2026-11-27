@@ -1,10 +1,11 @@
 # Changelog
 
-## Phase 10: publish for companies (local work, 2026-11-28; nothing published yet)
+## Phase 10: publish for companies (2026-11-28)
 - **README.md** for recruiters: what DoingAll is, two screenshots, the live URL and the "Try the live demo" steps, features, stack, a short architecture summary, honest results (327 unit and API tests, 165 end-to-end tests passing with 3 production-only skips, Lighthouse 86 / 100 / 100 / 100, sign-in times, Worker CPU), the free-tier budget marked as estimates, security summary, how to run it locally, known limits. Every figure comes from a run or from the docs.
 - **LICENSE:** MIT, "Copyright (c) 2026 Austin" (chosen by Austin). No CONTRIBUTING file: this is a portfolio project that does not ask for contributions.
 - **Landing page:** "Software Engineering student at Sunway University" added under the "Built by Austin" heading and to the footer. The footer links to v1 (repository and demo) stay hidden, and a test now checks that nothing on the landing page links to v1.
 - **Publish-safety scan** (current files, all 17 commits, commit metadata): no local secret value, token, key or secret-looking file anywhere in the files or the history; the only credential-shaped strings are fake values in tests. Items left for Austin to decide before publishing are listed in the hand-over for `approved: github`.
+- **Published on GitHub:** https://github.com/AustinCode67/DoingAll-v2 (public, MIT). `V2_REPO_URL` is set, so the footer shows a "v2 source" link (on the live site after the next deploy), and the README has the real clone URL. The v1 repository and demo stay unlinked.
 - **Docs corrected:** the throw-away timing account was already deleted by Austin; the phone click-through is still pending.
 - **Publish prep:** the AI working-notes files (`CLAUDE.md`, `docs/V2_BRIEF.md`) are no longer part of the repository (ignored, kept on disk), and the docs no longer refer to them. The Neon endpoint ids are placeholders in the docs and are no longer in the code: the browser-test cleanup now deletes only when `DATABASE_URL` matches the dev endpoint declared as `E2E_DB_ENDPOINT` in the developer's own `.dev.vars` (rule in `scripts/lib/e2e-target.ts`, 13 tests), and skips when it is missing. The local history was rewritten before publication to take those files, the private v1 URL and the endpoint ids out of every commit; commit messages and dates are unchanged.
 

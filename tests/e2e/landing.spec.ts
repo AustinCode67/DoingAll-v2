@@ -295,7 +295,8 @@ test('nothing on the landing page links to the v1 demo or the v1 repository', as
   const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
   const v1 = hrefs.filter((h) => /onrender\.com|doingall-portfolio|github\.com\/[^/]+\/DoingAll\/?$/i.test(h));
   expect(v1).toEqual([]);
-  // The footer shows only the portfolio link until a v2 repository is approved and set in src/lib/site.ts.
+  // The footer links to the portfolio and to the v2 source repository (V2_REPO_URL in src/lib/site.ts), and to nothing else.
   const footer = await page.getByRole('contentinfo').locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
-  expect(footer).toEqual(['https://austin-zachary-portfolio-v2.netlify.app']);
+  expect(footer).toEqual(['https://austin-zachary-portfolio-v2.netlify.app', 'https://github.com/AustinCode67/DoingAll-v2']);
+  await expect(page.getByRole('contentinfo').getByRole('link', { name: 'v2 source' })).toHaveAttribute('href', 'https://github.com/AustinCode67/DoingAll-v2');
 });

@@ -143,4 +143,4 @@ connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; fo
 - **Registration reveals that an e-mail is taken** (`409`), as v1 did. It is rate limited.
 - **`style-src 'unsafe-inline'`** (see above).
 - **HSTS on `workers.dev`:** our `_headers` sends the header, but `workers.dev` is Cloudflare's domain, so there is no preload or subdomain control.
-- **Not covered:** a penetration test, load testing, and automated dependency alerts (there is no GitHub repository yet).
+- **Not covered:** a penetration test, load testing, and automated dependency alerts (the code is on GitHub now, but whether GitHub's dependency alerts are switched on has not been checked).
