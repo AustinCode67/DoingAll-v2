@@ -112,7 +112,7 @@
   pointer-events: none;
 }
 
-.orbitBackdrop svg {
+.orbitBackdrop > div {
   width: 100%;
 }
 

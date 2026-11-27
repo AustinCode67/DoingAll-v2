@@ -1,28 +1,42 @@
+/* A stack of layers: one static core and three rings. Each ring is its own element, so the browser
+   rasterises it once and rotates it on the GPU (transform only, no repaint per frame). */
 .orbit {
+  position: relative;
   display: block;
   width: min(420px, 100%);
-  height: auto;
   aspect-ratio: 1;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   overflow: visible;
 }
 
 .ringSlow,
 .ringFast,
 .ringTilt {
-  transform-origin: 210px 210px;
-  transform-box: view-box;
+  will-change: transform;
 }
 
+/* `animation-play-state` comes AFTER each `animation` shorthand: the shorthand would reset it to
+   "running". The landing page sets --hero-play to "paused" while the hero is scrolled out of view. */
 .ringSlow {
   animation: turn 48s linear infinite;
+  animation-play-state: var(--hero-play, running);
 }
 
 .ringFast {
   animation: turn 26s linear infinite reverse;
+  animation-play-state: var(--hero-play, running);
 }
 
 .ringTilt {
   animation: turn 36s linear infinite;
+  animation-play-state: var(--hero-play, running);
 }
 
 @keyframes turn {
@@ -37,5 +51,6 @@
   .ringFast,
   .ringTilt {
     animation: none !important;
+    will-change: auto;
   }
 }

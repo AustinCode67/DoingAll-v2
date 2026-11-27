@@ -9,6 +9,7 @@ import { HeroFlow } from './HeroFlow';
 import { OrbitGraphic } from './OrbitGraphic';
 import { ProductShowcase } from './ProductShowcase';
 import { TeamRoles } from './TeamRoles';
+import { useHeroPlayState } from './useHeroPlayState';
 import styles from './LandingPage.module.css';
 
 const FEATURES = [
@@ -36,10 +37,11 @@ const STACK = ['React 19', 'TypeScript', 'Vite', 'Hono', 'Cloudflare Workers', '
 
 export function LandingPage() {
   useWarmDatabase();
+  const heroRef = useHeroPlayState<HTMLElement>(); // pauses the hero animations while it is off screen
   return (
     <div className={styles.landing}>
       <title>DoingAll | AI-Powered Business Management</title>
-      <section className={styles.hero} aria-labelledby="hero-title">
+      <section ref={heroRef} className={styles.hero} aria-labelledby="hero-title">
         <div className={styles.heroText}>
           <p className={styles.eyebrow}>Workflow management with AI assist</p>
           <h1 id="hero-title" className={styles.title}>
@@ -67,9 +69,9 @@ export function LandingPage() {
           </p>
         </div>
         <div className={styles.heroArt}>
-          <span className={styles.orbitBackdrop} aria-hidden="true">
+          <div className={styles.orbitBackdrop} aria-hidden="true">
             <OrbitGraphic />
-          </span>
+          </div>
           <HeroFlow />
         </div>
       </section>

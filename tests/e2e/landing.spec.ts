@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { IS_DEV_SERVER, stubWarm } from './helpers.ts';
 
-const ORBIT_RINGS = '[data-testid="orbit"] g';
+// Each ring is its own element (so the browser can rotate it on the GPU); data-ring marks them.
+const ORBIT_RINGS = '[data-testid="orbit"] [data-ring]';
 
 const animatedRings = (page: import('@playwright/test').Page) =>
   page.locator(ORBIT_RINGS).evaluateAll((els) => els.filter((el) => getComputedStyle(el).animationName !== 'none').length);
@@ -142,7 +143,10 @@ test('workflow diagram lines glow and animate, and are static under reduced moti
       (els) => els.filter((el) => getComputedStyle(el, '::before').animationName !== 'none').length,
     );
   expect(await pulses()).toBe(3);
-  expect(await page.locator('ol[aria-label*="four steps"] li > span[class*="link"]').first().evaluate((el) => getComputedStyle(el).filter)).toContain('drop-shadow');
+  // The glow is a static box-shadow (painted once), not a filter that would be recomputed every frame.
+  const glow = await page.locator('ol[aria-label*="four steps"] li > span[class*="link"]').first().evaluate((el) => ({ shadow: getComputedStyle(el).boxShadow, filter: getComputedStyle(el).filter }));
+  expect(glow.shadow).not.toBe('none');
+  expect(glow.filter).toBe('none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await pulses()).toBe(0);
 });
@@ -235,4 +239,43 @@ test('role table stays readable at 320px: no cell overflows and no word is split
   expect(problems).toEqual([]);
   const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
   expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+});
+
+// ---- Hero performance (Lighthouse found ~1.3 s of rendering from the hero animations) ----
+
+test('hero animations only move transform and opacity, so they run on the GPU and never repaint', async ({ page }) => {
+  await stubWarm(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  await expect(page.getByTestId('orbit')).toBeVisible();
+  const animated = await page.evaluate(() =>
+    document.getAnimations().map((a) => {
+      const keyframes = (a.effect as KeyframeEffect).getKeyframes();
+      const properties = new Set(keyframes.flatMap((k) => Object.keys(k)).filter((p) => !['offset', 'easing', 'composite', 'computedOffset'].includes(p)));
+      return { name: (a as CSSAnimation).animationName, properties: [...properties].sort() };
+    }),
+  );
+  // 3 orbit rings + 3 travelling lights on the connector lines.
+  expect(animated.length).toBeGreaterThanOrEqual(6);
+  for (const a of animated) expect(['opacity', 'transform'], `animation "${a.name}" animates ${a.properties.join(', ')}`).toEqual(expect.arrayContaining(a.properties));
+});
+
+test('hero animations pause while the hero is scrolled out of view and resume when it is back', async ({ page }) => {
+  await stubWarm(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const ring = page.locator('[data-testid="orbit"] [data-ring]').first();
+  const light = page.locator('ol[aria-label*="four steps"] li > span[class*="link"]').first();
+  const state = (el: typeof ring) => el.evaluate((node) => ({ own: getComputedStyle(node).animationPlayState, before: getComputedStyle(node, '::before').animationPlayState }));
+
+  await expect.poll(async () => (await state(ring)).own).toBe('running');
+  await expect.poll(async () => (await state(light)).before).toBe('running');
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(async () => (await state(ring)).own).toBe('paused');
+  await expect.poll(async () => (await state(light)).before).toBe('paused');
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect.poll(async () => (await state(ring)).own).toBe('running');
+  await expect.poll(async () => (await state(light)).before).toBe('running');
 });

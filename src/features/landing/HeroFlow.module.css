@@ -1,6 +1,10 @@
 /* Hero workflow diagram: four cards, three glowing connector lines.
    Desktop is a 2x2 loop (1 -> 2 down to 3 -> 4); below 768px it is one vertical column.
-   Colours come only from tokens.css (mixed with color-mix); the lines are CSS, no images. */
+   Colours come only from tokens.css (mixed with color-mix); the lines are CSS, no images.
+
+   Performance rule for everything that moves here: animate `transform` and `opacity` only. Those
+   run on the GPU compositor. Animating background-position, filters or shadows repaints every frame
+   (that is what made Lighthouse's Rendering time ~1.3 s before this was reworked). */
 .flow {
   position: relative;
   margin: 0;
@@ -73,28 +77,37 @@
   position: absolute;
   background: linear-gradient(var(--dir, 90deg), color-mix(in srgb, var(--color-blue) 55%, transparent), color-mix(in srgb, var(--color-cyan) 70%, transparent));
   border-radius: var(--radius-pill);
-  filter: drop-shadow(0 0 4px var(--glow));
+  /* The glow is static (painted once). It is not a filter and nothing about it animates. */
+  box-shadow: 0 0 6px var(--glow);
   pointer-events: none;
 }
 
-/* The travelling light: a short bright segment sliding along the line. */
+/* The travelling light: a short bright bar that slides along the line. It moves with `transform`
+   and fades with `opacity` only, on its own GPU layer. It starts and ends inside the line, so no
+   clipping is needed. Paused while the hero is off screen (--hero-play, set by the landing page). */
 .link::before {
   content: '';
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 40%;
+  height: 100%;
   border-radius: inherit;
-  background-image: linear-gradient(var(--dir, 90deg), transparent, var(--color-text), transparent);
-  background-repeat: no-repeat;
-  animation: 2.6s linear infinite flow-x;
+  background: linear-gradient(var(--dir, 90deg), transparent, var(--color-text), transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: flow-x 2.6s linear infinite;
+  animation-play-state: var(--hero-play, running);
 }
 
-/* Arrowhead at the end of the line. */
+/* Arrowhead at the end of the line. Static; its glow is painted once. */
 .link::after {
   content: '';
   position: absolute;
   width: var(--space-2);
   height: var(--space-2);
   border: 0 solid var(--color-cyan);
+  filter: drop-shadow(0 0 3px var(--glow));
 }
 
 .toRight {
@@ -104,9 +117,6 @@
   width: var(--space-7);
   height: 2px;
   transform: translateY(-50%);
-}
-.toRight::before {
-  background-size: 40% 100%;
 }
 .toRight::after {
   right: 0;
@@ -124,7 +134,8 @@
   transform: translateY(-50%);
 }
 .toLeft::before {
-  background-size: 40% 100%;
+  left: auto;
+  right: 0;
   animation-name: flow-x-back;
 }
 .toLeft::after {
@@ -143,7 +154,8 @@
   transform: translateX(-50%);
 }
 .toDown::before {
-  background-size: 100% 40%;
+  width: 100%;
+  height: 40%;
   animation-name: flow-y;
 }
 .toDown::after {
@@ -153,28 +165,47 @@
   transform: translateX(-50%) rotate(45deg);
 }
 
+/* The bar is 40% of the line long, so travelling 150% of its own length crosses the whole line. */
 @keyframes flow-x {
-  from {
-    background-position: -70% 0;
+  0% {
+    transform: translateX(0);
+    opacity: 0;
   }
-  to {
-    background-position: 170% 0;
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(150%);
+    opacity: 0;
   }
 }
 @keyframes flow-x-back {
-  from {
-    background-position: 170% 0;
+  0% {
+    transform: translateX(0);
+    opacity: 0;
   }
-  to {
-    background-position: -70% 0;
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-150%);
+    opacity: 0;
   }
 }
 @keyframes flow-y {
-  from {
-    background-position: 0 -70%;
+  0% {
+    transform: translateY(0);
+    opacity: 0;
   }
-  to {
-    background-position: 0 170%;
+  15%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(150%);
+    opacity: 0;
   }
 }
 
@@ -192,7 +223,7 @@
   .toRight,
   .toLeft {
     --dir: 180deg;
-      left: 50%;
+    left: 50%;
     right: auto;
     top: 100%;
     width: 2px;
@@ -201,7 +232,10 @@
   }
   .toRight::before,
   .toLeft::before {
-    background-size: 100% 40%;
+    left: 0;
+    right: auto;
+    width: 100%;
+    height: 40%;
     animation-name: flow-y;
   }
   .toRight::after,
@@ -219,6 +253,7 @@
 @media (prefers-reduced-motion: reduce) {
   .link::before {
     animation: none !important;
+    will-change: auto;
     display: none;
   }
 }
