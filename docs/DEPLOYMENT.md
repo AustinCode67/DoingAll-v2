@@ -1,6 +1,6 @@
 # Deployment
 
-Status: **deployed once** (2026-11-27) to `https://doingall.austinyap0321.workers.dev`. The checklist below is what was followed; the record of what happened is at the end. Every later deploy needs Austin's explicit approval (`approved: deploy`).
+Status: **deployed twice** (2026-11-27) to `https://doingall.austinyap0321.workers.dev`; the live version is `78ec0342-d3bc-46ff-ad91-9778df228a82`. The checklist below is what was followed for the first deploy; the record of what happened is at the end. Every later deploy needs Austin's explicit approval (`approved: deploy`).
 
 ## Pre-deploy checklist (Phase 9)
 
@@ -35,7 +35,8 @@ Status: **deployed once** (2026-11-27) to `https://doingall.austinyap0321.worker
 | Version ID | What it is |
 |---|---|
 | `47b0b15b-f70b-468a-823d-3d8f50c51f51` | First upload (2026-11-27 15:16 UTC), no database secret yet |
-| `6391d381-0ca3-42b8-a2bf-a03d652d3f1b` | "Secret Change" (15:48 UTC): **the version serving 100% of traffic** |
+| `6391d381-0ca3-42b8-a2bf-a03d652d3f1b` | "Secret Change" (15:48 UTC): the first code plus the database secret. **The rollback target.** |
+| `78ec0342-d3bc-46ff-ad91-9778df228a82` | Second deploy (17:10 UTC), commit `89af05d` hero performance plus the docs commit: **the version serving 100% of traffic** |
 
 Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_LIMITER`, and the variables `APP_ENV`, `APP_ORIGIN`, `AI_MODEL`, `AI_DAILY_GLOBAL_NEURONS`, `AI_DAILY_USER_NEURONS`, `AI_DAILY_DEMO_NEURONS`, `DEMO_ACTIVE_CAP`. Cron: `17 */6 * * *`. `DATABASE_URL` is a secret and is not listed in `wrangler.jsonc`.
 
@@ -43,10 +44,14 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
 `npm.cmd run deploy` and `deploy:dry` run `scripts/deploy-guard.ts` between the build and wrangler. It deletes `dist/doingall/.dev.vars` (a copy of the local env file that the Vite plugin leaves for `vite preview`) and stops the deploy if anything under `dist/` is a secret-looking file, contains a value from any local `.dev.vars*` or `.env*` file (including `.env.prod-migrate`) or looks like a credential, or if the generated config is not the Worker `doingall` in production mode (it also refuses the four v1 Worker names). It prints file names and variable names, never values. The deletion is **not** part of plain `npm.cmd run build`, because `vite preview` needs that file to reach the database.
 
 ### Rollback
-- The **first version has nothing to roll back to**, so `wrangler rollback` does not apply yet.
-- **Now that there are two versions** (`47b0b15b…` had no database secret, so it is not a useful target), the practical fallback is to **deploy a fixed build**: fix, `npm.cmd run check`, then `npm.cmd run deploy` (with Austin's approval).
-- From the second real deploy onwards, `npx.cmd wrangler rollback <previous-version-id> --name doingall` returns to the previous version. Look up ids with `npx.cmd wrangler deployments list --name doingall`.
-- Rolling back never touches the database. Migrations are forward-only: a schema change needs its own plan.
+- **To undo the second deploy** (back to the first code, which has the database secret):
+  ```powershell
+  npx.cmd wrangler rollback 6391d381-0ca3-42b8-a2bf-a03d652d3f1b --name doingall
+  ```
+  Version `47b0b15b…` is not a useful target: it was uploaded before the secret existed, so the API would answer 503.
+- Look up version ids any time with `npx.cmd wrangler deployments list --name doingall`.
+- Rolling back never touches the database. Migrations are forward-only: a schema change needs its own plan, and rolling the code back across a schema change is not safe.
+- The first deploy had nothing to roll back to. If a bad build ever ships and no good version exists, the fallback is to deploy a fixed build: `npm.cmd run check`, then `npm.cmd run deploy` (with Austin's approval).
 
 ### Production checks (2026-11-27)
 - **Smoke test** (`npm.cmd run smoke -- https://doingall.austinyap0321.workers.dev --require-ai --probe-rate-limit`): 12 of 12 passed. Health, ready (database reachable), landing HTML with canonical and Open Graph tags, `og-image.png` (236 KB PNG), static security headers including `X-Robots-Tag` on `/app/`, a write with a foreign Origin refused (403), demo start, a customer created and read back, one AI call (`source=ai`, 7 steps, 14.0 s), logout (then 401), a JSON 404 for an unknown API path, and the rate limiter blocking (3 of 14 bad logins got 429).
@@ -62,8 +67,24 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
   Each timed sign-in reuses an open connection (a health call first), as a browser that has loaded the page would.
 - **Lighthouse mobile** on the live landing page (Lighthouse 13.6.0), before the hero performance fix: Performance **87** (the other run 79), Accessibility **100**, Best Practices **100**, SEO **100**; LCP 1.1 s, CLS 0, TBT 330 ms. **Performance misses the brief's target of 90.** Cause and fix below.
 
+### Second deployment: the hero performance fix (2026-11-27, 17:10 UTC)
+- **What shipped:** commit `89af05d` (hero animations on transform and opacity only, orbit as separate GPU layers, pause while off screen) and the docs commit `4ad7d85`. Nothing else. Version `78ec0342-d3bc-46ff-ad91-9778df228a82`. Only the 29 changed asset files were uploaded (40 were already there); Worker startup 55 ms. The deploy guard passed again.
+- **Smoke test on the new version:** 12 of 12 passed again (AI call `source=ai`, 8 steps, 15.1 s; the rate limiter blocked 3 of 14 bad logins). The database secret carried over automatically.
+- **Lighthouse mobile on the live site, same machine and settings as before:**
+
+  | Run | Performance | Accessibility | Best Practices | SEO | FCP | LCP | CLS | TBT | Speed Index | Rendering |
+  |---|---|---|---|---|---|---|---|---|---|---|
+  | before, run 1 | 79 | 100 | 100 | 100 | 0.8 s | 0.8 s | 0 | 730 ms | 4.7 s | 1,166 ms |
+  | before, run 2 | **87** | 100 | 100 | 100 | 1.1 s | 1.1 s | 0 | 330 ms | 6.2 s | 1,468 ms |
+  | **after, run 1 (better)** | **86** | **100** | **100** | **100** | **0.8 s** | **0.8 s** | **0** | **500 ms** | **3.9 s** | **69 ms** |
+  | after, run 2 | 85 | 100 | 100 | 100 | 0.8 s | 0.8 s | 0 | 530 ms | 3.5 s | 72 ms |
+
+- **Result: the Performance score did not improve (86 against 87), and the brief's target of 90 is still missed.** The fix did what it was meant to: Rendering fell from 1.2–1.5 s to about 70 ms and Speed Index improved from 4.7–6.2 s to 3.5–3.9 s. Accessibility, Best Practices and SEO are unchanged and above target.
+- **Why TBT is still 500 ms, and why the local numbers were misleading:** the long tasks (about 300 ms of style and layout at roughly 0.8 s, then about 180 ms and 100–160 ms more) are the same on the live site and in the local preview. Total Blocking Time only counts tasks after First Contentful Paint. On the live site FCP is 0.8 s, so those tasks count (TBT 500 ms). In the local preview FCP came later (1.1 to 1.4 s), so the same tasks fell before FCP and TBT read 20 ms. The local "99" was therefore partly an artifact of when FCP happened, not a smaller amount of work. The remaining cost is laying out the whole long landing page at once (Style & Layout about 400 ms plus about 650 ms "Other"), not the animations.
+- **Next step, if the 90 target matters:** skip rendering below-the-fold sections until they are near the viewport (`content-visibility: auto` with a size estimate), and re-measure on the live site, not on a local preview. It needs a test change, because axe and the 44 px check could stop seeing skipped sections unless the tests switch it off, so it was not done here.
+
 ### Open items
-1. **Hero performance fix is committed locally (`89af05d`) and NOT deployed.** Locally on a production preview it takes Lighthouse performance from 69/72 to 99/99 (TBT 1,980/1,500 ms to 20 ms, Rendering about 1.3 s to about 70 ms). Trade-off: FCP/LCP rose from 0.6 to 0.7 s to about 1.1 s. It reaches production only with a second deploy, which needs Austin's approval. After that deploy, rerun Lighthouse against the live site, because the numbers above are from a local preview.
+1. **Lighthouse Performance is 86 live (target 90).** See above. Not deployed: any further change, which would need its own approval.
 2. **Worker CPU time per request** (limit 10 ms) is **not measured**. Read the CPU time chart (percentiles for the whole Worker) in the Cloudflare dashboard under Workers & Pages, `doingall`, Metrics, and record p50, p99 and max here.
 3. **Test data left in production:** one demo workspace from the smoke test (removed by the 6-hourly cleanup within 24 hours) and one throw-away account from the timing run, which Austin deletes in the Neon SQL editor (`production` branch):
    ```sql
