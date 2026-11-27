@@ -1,6 +1,6 @@
 # Deployment
 
-Status: **deployed twice** (2026-11-27) to `https://doingall.austinyap0321.workers.dev`; the live version is `78ec0342-d3bc-46ff-ad91-9778df228a82`. The checklist below is what was followed for the first deploy; the record of what happened is at the end. Every later deploy needs Austin's explicit approval (`approved: deploy`).
+Status: **deployed three times** (2026-11-27) to `https://doingall.austinyap0321.workers.dev`; the live version is `6f4ab453-7407-4de2-959c-8e25b117becd`. The checklist below is what was followed for the first deploy; the record of what happened is at the end. Every later deploy needs Austin's explicit approval (`approved: deploy`).
 
 ## Pre-deploy checklist (Phase 9)
 
@@ -35,8 +35,9 @@ Status: **deployed twice** (2026-11-27) to `https://doingall.austinyap0321.worke
 | Version ID | What it is |
 |---|---|
 | `47b0b15b-f70b-468a-823d-3d8f50c51f51` | First upload (2026-11-27 15:16 UTC), no database secret yet |
-| `6391d381-0ca3-42b8-a2bf-a03d652d3f1b` | "Secret Change" (15:48 UTC): the first code plus the database secret. **The rollback target.** |
-| `78ec0342-d3bc-46ff-ad91-9778df228a82` | Second deploy (17:10 UTC), commit `89af05d` hero performance plus the docs commit: **the version serving 100% of traffic** |
+| `6391d381-0ca3-42b8-a2bf-a03d652d3f1b` | "Secret Change" (15:48 UTC): the first code plus the database secret. The older fallback. |
+| `78ec0342-d3bc-46ff-ad91-9778df228a82` | Second deploy (17:10 UTC), commit `89af05d` hero performance plus the docs commit: **the previous version, and the rollback target for the third deploy** |
+| `6f4ab453-7407-4de2-959c-8e25b117becd` | Third deploy (19:49 UTC), commit `0cd6edd`: landing copy, footer "v2 source" link, hero diagram fix, docs: **the version serving 100% of traffic** |
 
 Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_LIMITER`, and the variables `APP_ENV`, `APP_ORIGIN`, `AI_MODEL`, `AI_DAILY_GLOBAL_NEURONS`, `AI_DAILY_USER_NEURONS`, `AI_DAILY_DEMO_NEURONS`, `DEMO_ACTIVE_CAP`. Cron: `17 */6 * * *`. `DATABASE_URL` is a secret and is not listed in `wrangler.jsonc`.
 
@@ -44,7 +45,11 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
 `npm.cmd run deploy` and `deploy:dry` run `scripts/deploy-guard.ts` between the build and wrangler. It deletes `dist/doingall/.dev.vars` (a copy of the local env file that the Vite plugin leaves for `vite preview`) and stops the deploy if anything under `dist/` is a secret-looking file, contains a value from any local `.dev.vars*` or `.env*` file (including `.env.prod-migrate`) or looks like a credential, or if the generated config is not the Worker `doingall` in production mode (it also refuses the four v1 Worker names). It prints file names and variable names, never values. The deletion is **not** part of plain `npm.cmd run build`, because `vite preview` needs that file to reach the database.
 
 ### Rollback
-- **To undo the second deploy** (back to the first code, which has the database secret):
+- **To undo the third deploy** (back to the second deploy's code, which has the database secret):
+  ```powershell
+  npx.cmd wrangler rollback 78ec0342-d3bc-46ff-ad91-9778df228a82 --name doingall
+  ```
+- **To go back further** (the first code, which also has the database secret):
   ```powershell
   npx.cmd wrangler rollback 6391d381-0ca3-42b8-a2bf-a03d652d3f1b --name doingall
   ```
@@ -82,6 +87,15 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
 - **Result: the Performance score did not improve (86 against 87), and my target of 90 is still missed.** The fix did what it was meant to: Rendering fell from 1.2–1.5 s to about 70 ms and Speed Index improved from 4.7–6.2 s to 3.5–3.9 s. Accessibility, Best Practices and SEO are unchanged and above target.
 - **Why TBT is still 500 ms, and why the local numbers were misleading:** the long tasks (about 300 ms of style and layout at roughly 0.8 s, then about 180 ms and 100–160 ms more) are the same on the live site and in the local preview. Total Blocking Time only counts tasks after First Contentful Paint. On the live site FCP is 0.8 s, so those tasks count (TBT 500 ms). In the local preview FCP came later (1.1 to 1.4 s), so the same tasks fell before FCP and TBT read 20 ms. The local "99" was therefore partly an artifact of when FCP happened, not a smaller amount of work. The remaining cost is laying out the whole long landing page at once (Style & Layout about 400 ms plus about 650 ms "Other"), not the animations.
 - **Next step, if the 90 target matters:** skip rendering below-the-fold sections until they are near the viewport (`content-visibility: auto` with a size estimate), and re-measure on the live site, not on a local preview. It needs a test change, because axe and the 44 px check could stop seeing skipped sections unless the tests switch it off, so it was not done here.
+
+### Third deployment: copy, footer link and hero diagram (2026-11-27, 19:49 UTC)
+- **What shipped:** commits `9954d3d` (both demo buttons say "Try the live demo", the badge says "Free to try, no card needed", the header button hidden below 520 px), `d50977a` (the footer "v2 source" link and the README clone URL) and `0cd6edd` (hero diagram: wider gaps, equal-height rows, orbit clipped to the diagram), plus the docs. Version `6f4ab453-7407-4de2-959c-8e25b117becd`. Only the 29 changed asset files were uploaded (40 were already there); Worker startup 67 ms.
+- **Checks before the deploy:** the tree was clean and in sync with `origin/main` at `0cd6edd`; `wrangler whoami` showed the single account whose ID ends `07ca23`; `npm.cmd run check` passed (340 tests, landing JS 106.48 KB gzip); `db:target` on `.dev.vars` and a temporary production env file said DIFFERENT and showed the production endpoint (`<production-endpoint-id>`, the one recorded in the migration steps above).
+- **Deploy:** one run of `npm.cmd run deploy` (build, deploy guard, wrangler). The guard deleted the build's `dist/doingall/.dev.vars` copy and passed (74 files scanned, including a scan for the production connection string).
+- **Smoke test on the new version** (`npm.cmd run smoke -- https://doingall.austinyap0321.workers.dev --require-ai --probe-rate-limit`): **12 of 12 passed**. The AI call answered `source=ai` with 7 steps in 12.8 s, and the rate limiter blocked 2 of 14 bad logins (the limits are approximate).
+- **Live page checks:** the raw HTML has the canonical, Open Graph and Twitter tags with absolute URLs; `/og-image.png` returns 200 as a PNG (236 KB); the served entry script has the same file name as the local build; in a browser the header and hero buttons both read "Try the live demo", the badge reads "Free to try, no card needed", the footer links to the portfolio and to `https://github.com/AustinCode67/DoingAll-v2`, and the "D" emblem is 63 px with 20 px of clear space to the cards.
+- **Production database after the smoke test** (`db:check`, read only): 8 pass, 0 warn, 0 fail; 4 active demo workspaces with their users and AI-usage rows. Those rows can only have been written by the live Worker, so its database secret points at the production endpoint. The temporary production env file was deleted afterwards.
+- **Not re-measured:** Lighthouse and Worker CPU. The earlier numbers (Lighthouse Performance 86, CPU P99 4.01 ms) are from the second deploy's code.
 
 ### Open items
 1. **Lighthouse Performance is 86 live (target 90).** See above. Not deployed: any further change, which would need its own approval.
