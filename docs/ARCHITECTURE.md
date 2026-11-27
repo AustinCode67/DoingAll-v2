@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **Phase 8**. The diagrams below describe the code as built and tested locally. Nothing is deployed yet (Phase 9).
+Status: **deployed** (three times, 2026-11-27; see `DEPLOYMENT.md`). The diagrams below describe the code as built and tested locally, which is also what runs on the live site.
 
 ## Shape
 

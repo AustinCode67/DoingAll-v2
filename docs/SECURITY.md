@@ -1,6 +1,6 @@
 # Security
 
-Status: **Phase 8 review done** (2026-11-27). The sections up to "Errors and logging" describe the Phase 3 design (authentication, sessions, CSRF, abuse protection). The "Phase 8 review" section at the end covers headers, CSP, XSS, SQL injection, IDOR, secrets, error leaks and the dependency audit. Everything was checked on a local build, not on the deployed site: production is verified in Phase 9.
+Status: **Phase 8 review done** (2026-11-27). The sections up to "Errors and logging" describe the Phase 3 design (authentication, sessions, CSRF, abuse protection). The "Phase 8 review" section at the end covers headers, CSP, XSS, SQL injection, IDOR, secrets, error leaks and the dependency audit. The review was done on a local build. Parts of it were later confirmed on the live site after the deploys of 2026-11-27 (the security headers, the refusal of writes from a foreign `Origin`, and the rate limiter); those results are noted below and recorded in `docs/DEPLOYMENT.md`.
 
 ## Passwords: bcrypt inside Postgres
 
@@ -47,7 +47,7 @@ Benefits over v1: no extra round trip to fetch a token before the first write, n
 | `API_LIMITER` (all `/api/v1/*`, `/api/warm`, `/api/ready`) | 120 / 60 s | user when signed in, else IP |
 | `AI_LIMITER` (Phase 5) | 6 / 60 s | user |
 
-Over the limit: `429 RATE_LIMITED` with `Retry-After: 60`. Cloudflare documents these limits as approximate and per location, which suits abuse protection. If a binding is missing or errors, the request is allowed and `rate_limiter_missing` / `rate_limiter_error` is logged, so a limiter outage cannot take the app down. Whether the binding works on Workers Free is confirmed at the first deploy (Phase 9).
+Over the limit: `429 RATE_LIMITED` with `Retry-After: 60`. Cloudflare documents these limits as approximate and per location, which suits abuse protection. If a binding is missing or errors, the request is allowed and `rate_limiter_missing` / `rate_limiter_error` is logged, so a limiter outage cannot take the app down. **Verified on Workers Free (2026-11-27):** the deploys accepted all four limiters, and in the production smoke test after each of the three deploys the AUTH limiter blocked repeated bad logins from one IP (3, 3 and 2 of 14 attempts got `429`; not exactly 4, because the limits are approximate). The DEMO, API and AI limiters were not probed on the live site.
 
 Other limits: JSON bodies over 64 KB get `413`; at most `DEMO_ACTIVE_CAP` (default 300) live demo workspaces, checked inside Postgres under an advisory lock; extra visitors get `503 DEMO_CAPACITY_REACHED` with a friendly message.
 
@@ -73,7 +73,7 @@ Demo users have no password, and a database trigger stops demo users and real wo
 
 ## Phase 8 review (2026-11-27)
 
-How this was checked: `curl.exe -I` against the production build (`npm.cmd run preview:e2e`), the full Playwright suite against that same build (so the CSP is enforced), source searches, and a read of every route's SQL. **Local only.** Nothing here has been verified on `workers.dev` yet (Phase 9).
+How this was checked: `curl.exe -I` against the production build (`npm.cmd run preview:e2e`), the full Playwright suite against that same build (so the CSP is enforced), source searches, and a read of every route's SQL. These checks were run locally. **On the live site** (`workers.dev`, 2026-11-27), the production smoke test after each of the three deploys passed its check of the static security headers, including `X-Robots-Tag` on `/app/`, and its check that a write with a foreign `Origin` is refused with `403` (details in `docs/DEPLOYMENT.md`). The CSP-enforcing Playwright suite has only been run against the local production build.
 
 ### Response headers (seen with `curl.exe -I`)
 
@@ -138,7 +138,7 @@ connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; fo
 
 ### Accepted risks and open items
 
-- **Rate limiting on Workers Free is not yet proven.** The code lets the request through if the binding is missing, so an outage cannot take the app down, but it also means abuse protection is off if the binding is unavailable. Confirmed or refuted at the first deploy (Phase 9).
+- **Rate limiting on Workers Free works, but only approximately.** Verified on the live site on 2026-11-27: the deploys accepted all four limiters, and in the production smoke tests the AUTH limiter blocked repeated bad logins from one IP (3, 3 and 2 of 14 attempts got `429`). Cloudflare documents these limits as approximate and per location, so they slow abuse down rather than enforce an exact count, and only the AUTH limiter has been seen blocking on the live site. The code still lets the request through if a binding is ever missing or erroring, so a limiter outage cannot take the app down, but abuse protection would be off until it is back.
 - **E-mail addresses are not verified.** The invitation token (a secret shown once to the Owner) is the real protection. The matching-e-mail rule is an extra consent check, not proof of ownership.
 - **Registration reveals that an e-mail is taken** (`409`), as v1 did. It is rate limited.
 - **`style-src 'unsafe-inline'`** (see above).
