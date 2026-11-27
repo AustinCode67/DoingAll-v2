@@ -1,4 +1,5 @@
 import { Rocket, Sparkles, Target, Users } from 'lucide-react';
+import { OrbitGraphic } from './OrbitGraphic';
 import styles from './HeroFlow.module.css';
 
 const STEPS = [
@@ -12,10 +13,17 @@ const STEPS = [
  * The hero's workflow diagram: four cards joined by glowing lines. The ordered list of cards is the
  * text alternative (screen readers get the four steps in order); lines, glows and the step numbers are
  * decorative and hidden from them. Lines animate with CSS only and are static for reduced motion.
+ *
+ * The brand orbit sits behind the cards, inside this component's own box and clipped to it, so no ring
+ * or dot can reach past the outer card edges. It is centred on the crossing of the gaps between the
+ * four cards, where the "D" emblem is meant to be seen.
  */
 export function HeroFlow() {
   return (
     <figure className={styles.flow}>
+      <div className={styles.orbitClip} aria-hidden="true">
+        <OrbitGraphic />
+      </div>
       <ol className={styles.steps} aria-label="How a DoingAll workflow runs, in four steps">
         {STEPS.map(({ icon: Icon, title, text, link }, i) => (
           <li key={title} className={styles.card} style={{ gridArea: `s${i + 1}` }}>

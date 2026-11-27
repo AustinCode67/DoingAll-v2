@@ -339,3 +339,65 @@ test('below 520px the header demo button is hidden (the hero has one) and the he
     expect(overflow, `header overflow at ${width}px`).toBe(false);
   }
 });
+
+// ---- Hero diagram layout: the "D" emblem is fully visible and the orbit stays inside the diagram ----
+
+test('the "D" emblem sits at the centre of the diagram with clear space around it, at every desktop width', async ({ page }) => {
+  await stubWarm(page);
+  for (const width of [768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.getByTestId('orbit')).toBeVisible();
+    const g = await page.evaluate(() => {
+      const figure = document.querySelector('figure')!;
+      const box = figure.getBoundingClientRect();
+      const disc = figure.querySelector('[data-testid="orbit"] circle[r="34"]')!.getBoundingClientRect(); // the emblem's disc (a static layer)
+      const cx = disc.x + disc.width / 2;
+      const cy = disc.y + disc.height / 2;
+      const radius = disc.width / 2;
+      const cards = [...figure.querySelectorAll('ol > li')].map((li) => li.getBoundingClientRect());
+      const clearance = Math.min(...cards.map((c) => Math.hypot(cx - Math.max(c.left, Math.min(cx, c.right)), cy - Math.max(c.top, Math.min(cy, c.bottom))) - radius));
+      return { offX: Math.abs(cx - (box.x + box.width / 2)), offY: Math.abs(cy - (box.y + box.height / 2)), clearance, radius, rows: [cards[0]!.height, cards[3]!.height] };
+    });
+    expect(g.offX, `emblem off-centre horizontally at ${width}px`).toBeLessThanOrEqual(2);
+    expect(g.offY, `emblem off-centre vertically at ${width}px`).toBeLessThanOrEqual(2);
+    expect(g.clearance, `space between the emblem and the nearest card at ${width}px`).toBeGreaterThanOrEqual(12);
+    expect(g.radius).toBeGreaterThan(20); // still a readable emblem, not shrunk away
+    expect(Math.abs(g.rows[0]! - g.rows[1]!), 'both card rows are the same height, so the crossing is the exact centre').toBeLessThanOrEqual(1);
+  }
+});
+
+test('the orbit is clipped to the diagram: no ring or dot can reach past the outer card edges', async ({ page }) => {
+  await stubWarm(page);
+  for (const width of [768, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const g = await page.evaluate(() => {
+      const figure = document.querySelector('figure')!;
+      const box = figure.getBoundingClientRect();
+      const clip = figure.querySelector('[data-testid="orbit"]')!.parentElement as HTMLElement;
+      const c = clip.getBoundingClientRect();
+      const orbit = figure.querySelector('[data-testid="orbit"]')!.getBoundingClientRect();
+      const ol = figure.querySelector('ol')!.getBoundingClientRect();
+      return { overflow: getComputedStyle(clip).overflow, ariaHidden: clip.getAttribute('aria-hidden'), z: getComputedStyle(clip).zIndex, sameBox: [c.left - ol.left, c.top - ol.top, c.right - ol.right, c.bottom - ol.bottom].map((n) => Math.abs(n)), side: orbit.height, boxHeight: box.height };
+    });
+    expect(g.overflow).toBe('hidden');
+    expect(g.ariaHidden).toBe('true');
+    expect(Number(g.z), 'the orbit is behind the cards').toBeLessThan(0);
+    expect(Math.max(...g.sameBox), `the clip covers exactly the diagram at ${width}px`).toBeLessThanOrEqual(1);
+    // The farthest ring dot is about 47% of the orbit's side from the centre: it must fit inside half the box height.
+    expect(0.47 * g.side, `farthest ring point vs half the diagram height at ${width}px`).toBeLessThan(g.boxHeight / 2);
+  }
+});
+
+test('in the stacked layout (below 768px) the orbit is hidden and the cards keep their order and arrows', async ({ page }) => {
+  await stubWarm(page);
+  for (const width of [390, 767]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    await expect(page.getByTestId('orbit')).toBeHidden();
+    const steps = page.getByRole('list', { name: /four steps/ });
+    await expect(steps.getByRole('listitem')).toHaveCount(4);
+    expect(await steps.locator('strong').allTextContents()).toEqual(['Goal entered', 'AI drafts steps', 'Team assigns tasks', 'Run launched']);
+  }
+});

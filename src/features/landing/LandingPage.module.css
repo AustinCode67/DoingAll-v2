@@ -100,22 +100,6 @@
   isolation: isolate;
 }
 
-/* The brand orbit, kept as a faint decorative layer behind the workflow diagram. */
-.orbitBackdrop {
-  position: absolute;
-  inset: 50% auto auto 50%;
-  z-index: -1;
-  width: 640px;
-  max-width: 140%;
-  opacity: 0.5;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.orbitBackdrop > div {
-  width: 100%;
-}
-
 /* ---- Feature cards under the hero ---- */
 .features {
   max-width: var(--content-max);
@@ -331,9 +315,6 @@
     grid-template-columns: 1fr;
   }
 
-  .orbitBackdrop {
-    width: 480px;
-  }
 }
 
 @media (max-width: 479px) {

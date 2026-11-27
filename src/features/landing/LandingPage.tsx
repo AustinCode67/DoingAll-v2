@@ -6,7 +6,6 @@ import { useWarmDatabase, warmOnIntent } from '../../lib/warm';
 import { DemoButton } from '../demo/DemoButton';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
 import { HeroFlow } from './HeroFlow';
-import { OrbitGraphic } from './OrbitGraphic';
 import { ProductShowcase } from './ProductShowcase';
 import { TeamRoles } from './TeamRoles';
 import { useHeroPlayState } from './useHeroPlayState';
@@ -69,9 +68,6 @@ export function LandingPage() {
           </p>
         </div>
         <div className={styles.heroArt}>
-          <div className={styles.orbitBackdrop} aria-hidden="true">
-            <OrbitGraphic />
-          </div>
           <HeroFlow />
         </div>
       </section>
