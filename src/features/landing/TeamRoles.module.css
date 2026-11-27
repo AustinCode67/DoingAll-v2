@@ -1,0 +1,88 @@
+.section {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: var(--space-7) var(--space-4);
+  scroll-margin-top: 72px;
+}
+
+.title {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-5);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.copy {
+  display: grid;
+  gap: var(--space-3);
+  color: var(--color-muted);
+}
+
+/* Plain text table: no icons or colour carry meaning, only the words Yes, No and Assigned only. */
+.table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius);
+  background: var(--color-raised);
+  font-size: var(--text-sm);
+}
+
+.table th,
+.table td {
+  /* Words stay whole (the page default allows breaking anywhere, which splits "Member"). */
+  overflow-wrap: normal;
+  word-break: normal;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-stroke);
+  text-align: left;
+  vertical-align: top;
+}
+
+.table thead th {
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.table tbody th {
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.table td {
+  color: var(--color-muted);
+}
+
+.table tr:last-child > * {
+  border-bottom: 0;
+}
+
+.table th:first-child {
+  width: 40%;
+}
+
+@media (max-width: 1023px) {
+  .layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 479px) {
+  .table {
+    font-size: var(--text-xs);
+  }
+  .table th,
+  .table td {
+    padding: var(--space-2) var(--space-1);
+  }
+  .table th:first-child {
+    width: 28%;
+    padding-left: var(--space-2);
+  }
+}

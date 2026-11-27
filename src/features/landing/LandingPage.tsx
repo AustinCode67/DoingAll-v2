@@ -1,11 +1,21 @@
-import { Bot, CheckCircle2, ClipboardList, PenLine, ShieldCheck, Sparkles, Users, Workflow, Contact } from 'lucide-react';
-import { ButtonLink } from '../../components/ui/Button';
+import { ArrowRight, Bot, CheckCircle2, ClipboardList, Contact, PenLine, ShieldCheck, Sparkles, Users, Workflow } from 'lucide-react';
+import { Link } from 'react-router';
+import { ButtonAnchor } from '../../components/ui/Button';
 import { PORTFOLIO_URL } from '../../lib/site';
 import { useWarmDatabase, warmOnIntent } from '../../lib/warm';
 import { DemoButton } from '../demo/DemoButton';
 import { ArchitectureDiagram } from './ArchitectureDiagram';
+import { HeroFlow } from './HeroFlow';
 import { OrbitGraphic } from './OrbitGraphic';
+import { ProductShowcase } from './ProductShowcase';
+import { TeamRoles } from './TeamRoles';
 import styles from './LandingPage.module.css';
+
+const FEATURES = [
+  { icon: Sparkles, title: 'AI-assisted drafts', text: 'Describe a goal and get an ordered draft to edit. Nothing is saved until you say so.', href: '/#ai' },
+  { icon: ClipboardList, title: 'Task board', text: 'Move work across To do, In progress and Done, or switch to a list.', href: '/#product' },
+  { icon: Users, title: 'Team and roles', text: 'Owners, admins and members, with invitations by a copyable link.', href: '/#team' },
+];
 
 const MODULES = [
   { icon: Contact, title: 'Customers', text: 'Leads, active and inactive customers with search, filters and notes in one list.' },
@@ -31,26 +41,63 @@ export function LandingPage() {
       <title>DoingAll | AI-Powered Business Management</title>
       <section className={styles.hero} aria-labelledby="hero-title">
         <div className={styles.heroText}>
-          <p className={styles.eyebrow}>AI-powered business management</p>
+          <p className={styles.eyebrow}>Workflow management with AI assist</p>
           <h1 id="hero-title" className={styles.title}>
-            DO MORE. <span className={styles.gradient}>MANAGE LESS.</span>
+            Plan work <span className={styles.gradient}>in minutes</span>
           </h1>
           <p className={styles.lead}>
-            DoingAll keeps customers, tasks, your team and repeatable workflows in one calm workspace, with an AI assistant that drafts plans you review before
-            anything is saved.
+            Turn a goal into ordered steps, give each one an owner, and launch it as tasks your team can track. The AI drafts, you decide.
           </p>
           <div className={styles.ctas}>
             <DemoButton />
-            <ButtonLink to="/register" variant="secondary" size="lg" {...warmOnIntent}>
-              Create your workspace
-            </ButtonLink>
+            <ButtonAnchor href="/#features" variant="secondary" size="lg">
+              See how it works
+            </ButtonAnchor>
           </div>
-          <p className={styles.note}>No sign-up needed for the demo. It resets automatically within 24 hours.</p>
+          <p className={styles.free}>
+            <CheckCircle2 size={18} aria-hidden="true" />
+            <span>Free to try: RM0</span>
+          </p>
+          <p className={styles.note}>
+            No sign-up needed for the demo. It resets automatically within 24 hours. Prefer your own account?{' '}
+            <Link to="/register" {...warmOnIntent}>
+              Create your workspace
+            </Link>
+            .
+          </p>
         </div>
         <div className={styles.heroArt}>
-          <OrbitGraphic />
+          <span className={styles.orbitBackdrop} aria-hidden="true">
+            <OrbitGraphic />
+          </span>
+          <HeroFlow />
         </div>
       </section>
+
+      <section id="features" className={styles.features} aria-labelledby="features-title">
+        <h2 id="features-title" className="sr-only">
+          Key features
+        </h2>
+        <ul className={styles.featureList}>
+          {FEATURES.map(({ icon: Icon, title, text, href }) => (
+            <li key={title} className={styles.feature}>
+              <span className={styles.featureIcon} aria-hidden="true">
+                <Icon size={22} />
+              </span>
+              <h3>{title}</h3>
+              <p>{text}</p>
+              <a href={href} className={styles.learn}>
+                Learn more<span className="sr-only"> about {title.toLowerCase()}</span>
+                <ArrowRight size={16} aria-hidden="true" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <ProductShowcase />
+
+      <TeamRoles />
 
       <section id="modules" className={styles.section} aria-labelledby="modules-title">
         <h2 id="modules-title" className={styles.sectionTitle}>

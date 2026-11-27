@@ -7,7 +7,7 @@
 .hero {
   position: relative;
   display: grid;
-  grid-template-columns: 1.15fr 1fr;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
   gap: var(--space-6);
   max-width: var(--content-max);
@@ -16,38 +16,46 @@
   isolation: isolate;
 }
 
+/* Decorative glow behind the hero (a background, not content). */
 .hero::before {
   content: '';
   position: absolute;
   inset: -10% -20% auto;
-  height: 520px;
+  height: 560px;
   z-index: -1;
   background:
-    radial-gradient(40% 50% at 75% 40%, #7c9cff33, transparent 70%),
-    radial-gradient(35% 45% at 20% 20%, #a78bfa22, transparent 70%);
+    radial-gradient(40% 50% at 75% 40%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 70%),
+    radial-gradient(35% 45% at 20% 20%, color-mix(in srgb, var(--color-violet) 8%, transparent), transparent 70%);
   pointer-events: none;
 }
 
 .eyebrow {
+  display: inline-block;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-cyan) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-cyan) 8%, transparent);
   color: var(--color-cyan);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   font-size: var(--text-sm);
 }
 
 .title {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
   font-size: var(--text-hero);
   font-weight: 850;
   letter-spacing: -0.02em;
 }
 
+/* One gradient word. Its colour stops are the brand blue, violet and cyan, each well above 4.5:1
+   on the page background (checked by tests/e2e/landing.spec.ts). `color` is the solid fallback. */
 .gradient {
   display: inline-block;
   background: var(--gradient-brand);
   background-clip: text;
-  color: transparent;
+  -webkit-background-clip: text;
+  color: var(--color-blue);
+  -webkit-text-fill-color: transparent;
 }
 
 .lead {
@@ -64,15 +72,114 @@
   margin-top: var(--space-5);
 }
 
+.free {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--color-success) 40%, transparent);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-success) 8%, transparent);
+  color: var(--color-success);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
 .note {
   margin-top: var(--space-3);
+  max-width: 54ch;
   font-size: var(--text-sm);
   color: var(--color-muted);
 }
 
 .heroArt {
+  position: relative;
   display: flex;
   justify-content: center;
+  isolation: isolate;
+}
+
+/* The brand orbit, kept as a faint decorative layer behind the workflow diagram. */
+.orbitBackdrop {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: -1;
+  width: 640px;
+  max-width: 140%;
+  opacity: 0.5;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.orbitBackdrop svg {
+  width: 100%;
+}
+
+/* ---- Feature cards under the hero ---- */
+.features {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-7);
+  scroll-margin-top: 72px;
+}
+
+.featureList {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feature {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--color-stroke);
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--color-surface), var(--color-raised));
+  transition: border-color var(--duration) var(--ease);
+}
+
+.feature:hover,
+.feature:focus-within {
+  border-color: color-mix(in srgb, var(--color-blue) 55%, var(--color-stroke));
+}
+
+.feature h3 {
+  font-size: var(--text-lg);
+}
+
+.feature p {
+  color: var(--color-muted);
+}
+
+.featureIcon {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-raised));
+  box-shadow: 0 0 var(--space-5) color-mix(in srgb, var(--color-accent) 25%, transparent);
+  color: var(--color-blue);
+}
+
+.learn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.learn:hover {
+  text-decoration: underline;
 }
 
 .section {
@@ -164,7 +271,7 @@
   right: var(--space-4);
   font-size: var(--text-2xl);
   font-weight: 850;
-  color: #a9bdff40;
+  color: color-mix(in srgb, var(--color-blue) 25%, transparent);
 }
 
 .stepIcon {
@@ -209,11 +316,17 @@
   }
 
   .heroArt {
-    order: -1;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 767px) {
+  .featureList {
+    grid-template-columns: 1fr;
   }
 
-  .heroArt svg {
-    width: min(260px, 70vw);
+  .orbitBackdrop {
+    width: 480px;
   }
 }
 

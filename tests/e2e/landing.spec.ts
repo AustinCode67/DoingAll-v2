@@ -76,3 +76,163 @@ for (const path of ['/', '/login']) {
     expect(total, `layout shifts: ${JSON.stringify(shifts)}`).toBeLessThan(0.01);
   });
 }
+
+// ---- Hero redesign: gradient headline, workflow diagram, feature cards, product frame ----
+
+const luminance = ([r, g, b]: number[]) => {
+  const [lr, lg, lb] = [r, g, b].map((c) => {
+    const v = c! / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lr! + 0.7152 * lg! + 0.0722 * lb!;
+};
+const contrast = (a: number[], b: number[]) => {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi! + 0.05) / (lo! + 0.05);
+};
+const hex = (value: string) => [1, 3, 5].map((i) => Number.parseInt(value.trim().slice(i, i + 2), 16));
+const over = (top: number[], alpha: number, bottom: number[]) => top.map((c, i) => c * alpha + bottom[i]! * (1 - alpha));
+
+test('gradient headline word: every colour stop is at least 4.5:1 on the darkest-to-lightest hero background', async ({ page }) => {
+  await stubWarm(page);
+  await page.goto('/');
+  const word = page.locator('h1 span');
+  await expect(word).toHaveText('in minutes');
+  const { stops, bg, accent, violet, gradient } = await page.evaluate(() => {
+    const v = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name);
+    return {
+      stops: [v('--color-blue'), v('--color-violet'), v('--color-cyan')],
+      bg: v('--color-bg'),
+      accent: v('--color-accent'),
+      violet: v('--color-violet'),
+      gradient: getComputedStyle(document.querySelector('h1 span')!).backgroundImage,
+    };
+  });
+  // The word really is painted from the brand gradient (background-clip: text).
+  expect(gradient).toContain('linear-gradient');
+  // Lightest background the hero can have behind the word: the page colour with both hero glows
+  // (accent 14%, violet 8%, as in LandingPage.module.css) stacked on it. That is the worst case for light text.
+  const lightest = over(hex(violet), 0.08, over(hex(accent), 0.14, hex(bg)));
+  for (const stop of stops) {
+    expect(contrast(hex(stop), hex(bg)), `${stop} on plain background`).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hex(stop), lightest), `${stop} on glow`).toBeGreaterThanOrEqual(4.5);
+  }
+});
+
+test('workflow diagram: the four steps are an ordered list for screen readers; lines and glows are hidden from them', async ({ page }) => {
+  await stubWarm(page);
+  await page.goto('/');
+  const steps = page.getByRole('list', { name: /four steps/ });
+  await expect(steps.getByRole('listitem')).toHaveCount(4);
+  const titles = await steps.locator('strong').allTextContents();
+  expect(titles).toEqual(['Goal entered', 'AI drafts steps', 'Team assigns tasks', 'Run launched']);
+  // Connector lines are decorative.
+  const hiddenLinks = await steps.locator('li > span[aria-hidden="true"]').count();
+  expect(hiddenLinks).toBeGreaterThanOrEqual(3);
+  // The orbit backdrop is decorative too.
+  expect(await page.locator('[data-testid="orbit"]').evaluate((el) => el.closest('[aria-hidden="true"]') !== null)).toBe(true);
+});
+
+test('workflow diagram lines glow and animate, and are static under reduced motion', async ({ page }) => {
+  await stubWarm(page);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const pulses = () =>
+    page.locator('ol[aria-label*="four steps"] li > span[aria-hidden="true"]').evaluateAll(
+      (els) => els.filter((el) => getComputedStyle(el, '::before').animationName !== 'none').length,
+    );
+  expect(await pulses()).toBe(3);
+  expect(await page.locator('ol[aria-label*="four steps"] li > span[class*="link"]').first().evaluate((el) => getComputedStyle(el).filter)).toContain('drop-shadow');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await pulses()).toBe(0);
+});
+
+test('workflow diagram is a 2x2 loop from 768px and one vertical column below it', async ({ page }) => {
+  await stubWarm(page);
+  const cardBoxes = async () => page.locator('ol[aria-label*="four steps"] > li').evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).map((r) => ({ x: Math.round(r.x), y: Math.round(r.y) })));
+  await page.setViewportSize({ width: 768, height: 900 });
+  await page.goto('/');
+  const wide = await cardBoxes();
+  expect(wide[0]!.y).toBe(wide[1]!.y); // 1 and 2 share a row
+  expect(wide[1]!.x).toBeGreaterThan(wide[0]!.x);
+  expect(wide[2]!.x).toBe(wide[1]!.x); // 3 sits under 2
+  expect(wide[3]!.x).toBe(wide[0]!.x); // 4 sits under 1
+  await page.setViewportSize({ width: 767, height: 900 });
+  const narrow = await cardBoxes();
+  expect(new Set(narrow.map((b) => b.x)).size).toBe(1);
+  expect(narrow.map((b) => b.y)).toEqual([...narrow.map((b) => b.y)].sort((a, b) => a - b));
+});
+
+test('hero calls to action, RM0 line, feature cards and product frame', async ({ page }) => {
+  await stubWarm(page);
+  await page.goto('/');
+  const main = page.getByRole('main');
+  await expect(main.getByText('Workflow management with AI assist')).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Try the live demo' })).toBeVisible();
+  const how = main.getByRole('link', { name: 'See how it works' });
+  await expect(how).toHaveAttribute('href', '/#features');
+  await expect(main.getByText('Free to try: RM0')).toBeVisible();
+  // No invented statistics: nothing like "10,000+" or "99%" in the hero.
+  await expect(page.locator('section[aria-labelledby="hero-title"]')).not.toContainText(/\d[\d,.]*\s*(\+|%|k\b)/i);
+
+  await how.click();
+  await expect(page.locator('#features')).toBeInViewport();
+
+  const features = page.locator('#features li');
+  await expect(features).toHaveCount(3);
+  await expect(features.locator('h3')).toHaveText(['AI-assisted drafts', 'Task board', 'Team and roles']);
+  await expect(page.getByRole('link', { name: 'Learn more about task board' })).toHaveAttribute('href', '/#product');
+
+  const shot = page.locator('#product img');
+  await shot.scrollIntoViewIfNeeded();
+  await expect(shot).toHaveAttribute('alt', /task board/i);
+  await expect.poll(() => shot.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('#product li').first()).toBeVisible();
+});
+
+test('brand tagline lives in the footer and the meta description; the hero keeps its own headline', async ({ page }) => {
+  await stubWarm(page);
+  await page.goto('/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plan work in minutes');
+  await expect(page.getByRole('contentinfo').getByText('DO MORE. MANAGE LESS.')).toBeVisible();
+  await expect(page.getByRole('main').getByText('DO MORE. MANAGE LESS.')).toHaveCount(0);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /^DO MORE\. MANAGE LESS\. DoingAll is/);
+});
+
+test('team and roles: the feature link goes to its own section with a plain-text role table', async ({ page }) => {
+  await stubWarm(page);
+  await page.goto('/');
+  const link = page.getByRole('link', { name: 'Learn more about team and roles' });
+  await expect(link).toHaveAttribute('href', '/#team');
+  await link.click();
+  const section = page.locator('#team');
+  await expect(section).toBeInViewport();
+  await expect(section.getByRole('heading', { level: 2, name: 'Team and roles' })).toBeVisible();
+  const table = section.getByRole('table', { name: 'What each role can do' });
+  await expect(table.getByRole('columnheader')).toHaveText(['Can they…', 'Owner', 'Admin', 'Member']);
+  const memberLaunch = table.getByRole('row', { name: /Launch workflows/ });
+  await expect(memberLaunch.getByRole('cell')).toHaveText(['Yes', 'Yes', 'No']);
+  const status = table.getByRole('row', { name: /Change a task/ });
+  await expect(status.getByRole('cell')).toHaveText(['Yes', 'Yes', 'Assigned only']);
+});
+
+test('role table stays readable at 320px: no cell overflows and no word is split', async ({ page }) => {
+  await stubWarm(page);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/');
+  const problems = await page.locator('#team table').evaluate((table) =>
+    [...table.querySelectorAll<HTMLElement>('th, td')].flatMap((cell) => {
+      const out: string[] = [];
+      if (cell.scrollWidth > cell.clientWidth) out.push(`overflow in "${cell.textContent}"`);
+      // A whole word never breaks: a single-word cell's text must sit on one line (one line box).
+      const words = (cell.textContent ?? '').trim().split(/\s+/);
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      if (words.length === 1 && range.getClientRects().length > 1) out.push(`split "${cell.textContent}"`);
+      return out;
+    }),
+  );
+  expect(problems).toEqual([]);
+  const widths = await page.evaluate(() => ({ scroll: document.documentElement.scrollWidth, inner: window.innerWidth }));
+  expect(widths.scroll).toBeLessThanOrEqual(widths.inner);
+});

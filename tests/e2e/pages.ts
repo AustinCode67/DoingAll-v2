@@ -1,6 +1,6 @@
 /** The public pages every accessibility and layout check runs on. */
 export const PUBLIC_PAGES = [
-  { name: 'landing', path: '/', h1: 'DO MORE. MANAGE LESS.', title: 'DoingAll | AI-Powered Business Management' },
+  { name: 'landing', path: '/', h1: 'Plan work in minutes', title: 'DoingAll | AI-Powered Business Management' },
   { name: 'login', path: '/login', h1: 'Log in', title: 'Log in | DoingAll' },
   { name: 'register', path: '/register', h1: 'Create your workspace', title: 'Create your workspace | DoingAll' },
   { name: 'join', path: '/join', h1: 'Join a workspace', title: 'Join a workspace | DoingAll' },

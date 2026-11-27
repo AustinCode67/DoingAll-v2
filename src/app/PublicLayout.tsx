@@ -48,7 +48,10 @@ export function PublicLayout() {
       </main>
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <Logo size={24} />
+          <div className={styles.footerBrand}>
+            <Logo size={24} />
+            <p className={styles.tagline}>DO MORE. MANAGE LESS.</p>
+          </div>
           <ul className={styles.footerLinks}>
             <li>
               <a href={PORTFOLIO_URL}>Austin's portfolio</a>

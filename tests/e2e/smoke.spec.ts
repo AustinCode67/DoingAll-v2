@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 
-test('landing renders the hero and both calls to action', async ({ page }) => {
+test('landing renders the hero, both calls to action and the account link', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('DO MORE. MANAGE LESS.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Plan work in minutes');
   await expect(page.getByRole('main').getByRole('button', { name: 'Try the live demo' })).toBeVisible();
   await expect(page.getByRole('main').getByRole('link', { name: 'Create your workspace' })).toHaveAttribute('href', '/register');
 });

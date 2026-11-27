@@ -1,0 +1,224 @@
+/* Hero workflow diagram: four cards, three glowing connector lines.
+   Desktop is a 2x2 loop (1 -> 2 down to 3 -> 4); below 768px it is one vertical column.
+   Colours come only from tokens.css (mixed with color-mix); the lines are CSS, no images. */
+.flow {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  max-width: 560px;
+}
+
+.steps {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas:
+    's1 s2'
+    's4 s3';
+  column-gap: var(--space-7);
+  row-gap: var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid color-mix(in srgb, var(--color-blue) 28%, var(--color-stroke));
+  border-radius: var(--radius);
+  background: linear-gradient(160deg, var(--color-surface), var(--color-raised));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 10%, transparent),
+    0 var(--space-3) var(--space-6) color-mix(in srgb, var(--color-accent) 16%, transparent);
+}
+
+.badge {
+  display: grid;
+  place-items: center;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin-bottom: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-accent) 18%, var(--color-raised));
+  color: var(--color-blue);
+}
+
+.number {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-4);
+  font-size: var(--text-xl);
+  font-weight: 850;
+  color: color-mix(in srgb, var(--color-blue) 45%, var(--color-raised));
+}
+
+.title {
+  font-size: var(--text-base);
+  color: var(--color-text);
+}
+
+.text {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* ---- Connector lines (decorative, aria-hidden in the markup) ---- */
+.link {
+  --glow: color-mix(in srgb, var(--color-cyan) 55%, transparent);
+  position: absolute;
+  background: linear-gradient(var(--dir, 90deg), color-mix(in srgb, var(--color-blue) 55%, transparent), color-mix(in srgb, var(--color-cyan) 70%, transparent));
+  border-radius: var(--radius-pill);
+  filter: drop-shadow(0 0 4px var(--glow));
+  pointer-events: none;
+}
+
+/* The travelling light: a short bright segment sliding along the line. */
+.link::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: linear-gradient(var(--dir, 90deg), transparent, var(--color-text), transparent);
+  background-repeat: no-repeat;
+  animation: 2.6s linear infinite flow-x;
+}
+
+/* Arrowhead at the end of the line. */
+.link::after {
+  content: '';
+  position: absolute;
+  width: var(--space-2);
+  height: var(--space-2);
+  border: 0 solid var(--color-cyan);
+}
+
+.toRight {
+  --dir: 90deg;
+  left: 100%;
+  top: 50%;
+  width: var(--space-7);
+  height: 2px;
+  transform: translateY(-50%);
+}
+.toRight::before {
+  background-size: 40% 100%;
+}
+.toRight::after {
+  right: 0;
+  top: 50%;
+  border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.toLeft {
+  --dir: 270deg;
+  right: 100%;
+  top: 50%;
+  width: var(--space-7);
+  height: 2px;
+  transform: translateY(-50%);
+}
+.toLeft::before {
+  background-size: 40% 100%;
+  animation-name: flow-x-back;
+}
+.toLeft::after {
+  left: 0;
+  top: 50%;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.toDown {
+  --dir: 180deg;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: var(--space-6);
+  transform: translateX(-50%);
+}
+.toDown::before {
+  background-size: 100% 40%;
+  animation-name: flow-y;
+}
+.toDown::after {
+  bottom: 0;
+  left: 50%;
+  border-width: 0 2px 2px 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+@keyframes flow-x {
+  from {
+    background-position: -70% 0;
+  }
+  to {
+    background-position: 170% 0;
+  }
+}
+@keyframes flow-x-back {
+  from {
+    background-position: 170% 0;
+  }
+  to {
+    background-position: -70% 0;
+  }
+}
+@keyframes flow-y {
+  from {
+    background-position: 0 -70%;
+  }
+  to {
+    background-position: 0 170%;
+  }
+}
+
+/* Below 768px: one column, every line runs straight down from a card to the next. */
+@media (max-width: 767px) {
+  .steps {
+    grid-template-columns: 1fr;
+    grid-template-areas:
+      's1'
+      's2'
+      's3'
+      's4';
+  }
+
+  .toRight,
+  .toLeft {
+    --dir: 180deg;
+      left: 50%;
+    right: auto;
+    top: 100%;
+    width: 2px;
+    height: var(--space-6);
+    transform: translateX(-50%);
+  }
+  .toRight::before,
+  .toLeft::before {
+    background-size: 100% 40%;
+    animation-name: flow-y;
+  }
+  .toRight::after,
+  .toLeft::after {
+    top: auto;
+    right: auto;
+    bottom: 0;
+    left: 50%;
+    border-width: 0 2px 2px 0;
+    transform: translateX(-50%) rotate(45deg);
+  }
+}
+
+/* Static for visitors who ask for reduced motion: the line and glow stay, the travelling light goes. */
+@media (prefers-reduced-motion: reduce) {
+  .link::before {
+    animation: none !important;
+    display: none;
+  }
+}

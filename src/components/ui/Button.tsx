@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { cx } from '../../lib/cx';
 import styles from './Button.module.css';
@@ -47,6 +47,16 @@ export function ButtonLink({ variant = 'primary', size = 'md', icon, block, clas
       {icon}
       <span>{children}</span>
     </Link>
+  );
+}
+
+/** A plain `<a href>` that looks like a button, for same-page anchors (`#section`) and external links. */
+export function ButtonAnchor({ variant = 'primary', size = 'md', icon, block, className, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & Look) {
+  return (
+    <a className={classes(variant, size, block, className)} {...rest}>
+      {icon}
+      <span>{children}</span>
+    </a>
   );
 }
 
