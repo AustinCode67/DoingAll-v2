@@ -11,6 +11,7 @@
 - **Published on GitHub:** https://github.com/AustinCode67/DoingAll-v2 (public, MIT). `V2_REPO_URL` is set, so the footer shows a "v2 source" link (live since the third deploy), and the README has the real clone URL. The v1 repository and demo stay unlinked.
 - **Docs corrected:** the throw-away timing account was already deleted by Austin; the phone click-through is still pending.
 - **Publish prep:** the AI working-notes files (`CLAUDE.md`, `docs/V2_BRIEF.md`) are no longer part of the repository (ignored, kept on disk), and the docs no longer refer to them. The Neon endpoint ids are placeholders in the docs and are no longer in the code: the browser-test cleanup now deletes only when `DATABASE_URL` matches the dev endpoint declared as `E2E_DB_ENDPOINT` in the developer's own `.dev.vars` (rule in `scripts/lib/e2e-target.ts`, 13 tests), and skips when it is missing. The local history was rewritten before publication to take those files, the private v1 URL and the endpoint ids out of every commit; commit messages and dates are unchanged.
+- **Real-phone click-through done:** on 2026-11-28 Austin clicked through the live site on a real phone and found no problems.
 
 ## Phase 9: production deployment (closed 2026-11-28)
 - **Deployed twice** (2026-11-27) to `https://doingall.austinyap0321.workers.dev` (Worker `doingall`, Neon `production` branch migrated). Versions, order of steps, rollback note and the production checks are in `docs/DEPLOYMENT.md`.

@@ -147,7 +147,7 @@ Deploying your own copy to Cloudflare is described in [docs/DEPLOYMENT.md](docs/
 - E-mail addresses are not verified (no mail service); invitations rely on a secret link and a matching e-mail.
 - The rate limits are approximate by design (Cloudflare's wording), and one location counts separately from another.
 - The demo data is fictional and is deleted automatically.
-- Not yet checked: a full click-through on a real phone.
+- Real-phone check: on 2026-11-28 I clicked through the live site on a real phone (landing page, demo entry, creating a customer and a task, changing task status, one AI draft, menu navigation) and found no problems. Not yet checked: Safari and Firefox on a real device.
 
 ## License
 
