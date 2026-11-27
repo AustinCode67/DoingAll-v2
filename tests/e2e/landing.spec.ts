@@ -279,3 +279,23 @@ test('hero animations pause while the hero is scrolled out of view and resume wh
   await expect.poll(async () => (await state(ring)).own).toBe('running');
   await expect.poll(async () => (await state(light)).before).toBe('running');
 });
+
+// ---- Phase 10: byline and no links to v1 ----
+
+test('the "Built by Austin" section and the footer say Austin is a Software Engineering student at Sunway University', async ({ page }) => {
+  await stubWarm(page);
+  await page.goto('/');
+  await expect(page.locator('#built')).toContainText('Software Engineering student at Sunway University');
+  await expect(page.getByRole('contentinfo')).toContainText('Built by Austin, Software Engineering student at Sunway University');
+});
+
+test('nothing on the landing page links to the v1 demo or the v1 repository', async ({ page }) => {
+  await stubWarm(page);
+  await page.goto('/');
+  const hrefs = await page.locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href') ?? ''));
+  const v1 = hrefs.filter((h) => /onrender\.com|doingall-portfolio|github\.com\/[^/]+\/DoingAll\/?$/i.test(h));
+  expect(v1).toEqual([]);
+  // The footer shows only the portfolio link until a v2 repository is approved and set in src/lib/site.ts.
+  const footer = await page.getByRole('contentinfo').locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
+  expect(footer).toEqual(['https://austin-zachary-portfolio-v2.netlify.app']);
+});

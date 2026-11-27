@@ -140,6 +140,7 @@ export function LandingPage() {
         <h2 id="built-title" className={styles.sectionTitle}>
           Built by Austin
         </h2>
+        <p className={styles.byline}>Austin, Software Engineering student at Sunway University</p>
         <p className={styles.sectionLead}>
           A full-stack portfolio project, designed, built and tested end to end. One Cloudflare Worker serves the app and the API, with the database and AI
           on free tiers.

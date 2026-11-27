@@ -100,9 +100,7 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
    1. **Re-check after a few days of normal use** and record the new P50, P99 and peak here.
    2. **Look at the Worker's errors for CPU-limit failures** (Cloudflare reports them as error 1102, "Worker exceeded resource limits"). Zero so far.
    3. **If the peak repeats**, find the heaviest route from Workers Logs / Observability events (check whether they carry the CPU time per invocation) and consider lazy-loading the AI and Zod code or trimming that route.
-3. **Test data left in production:** one demo workspace from the smoke test (removed by the 6-hourly cleanup within 24 hours) and one throw-away account from the timing run, which Austin deletes in the Neon SQL editor (`production` branch):
-   ```sql
-   delete from app_users where email = 'timing-mwz6fgnl-c2fh@example.test';
-   ```
+3. **Test data in production: cleaned up.** The throw-away account from the timing run was deleted by Austin in the Neon SQL editor (`production` branch); a count afterwards showed 0 matching accounts. The demo workspaces from the smoke tests are removed by the 6-hourly cleanup within 24 hours of each test.
 4. **Neon compute hours:** nothing was measured. Watch the month's CU-hours in the Neon console (the estimate in `FREE-TIER.md` is a worst case of about 65 of 100).
 5. wrangler has a newer version (4.169.0). Deliberately not updated during the deploy.
+6. **Phone click-through is still pending** (Austin to test the live site on a real phone: demo start, a few screens, the drawer menu, the sign-in form). Everything else in the checks above ran from a desktop browser or from scripts.

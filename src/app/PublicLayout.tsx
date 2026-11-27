@@ -51,6 +51,7 @@ export function PublicLayout() {
           <div className={styles.footerBrand}>
             <Logo size={24} />
             <p className={styles.tagline}>DO MORE. MANAGE LESS.</p>
+            <p className={styles.byline}>Built by Austin, Software Engineering student at Sunway University</p>
           </div>
           <ul className={styles.footerLinks}>
             <li>

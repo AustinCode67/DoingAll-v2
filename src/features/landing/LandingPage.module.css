@@ -194,6 +194,12 @@
   margin-bottom: var(--space-5);
 }
 
+.byline {
+  margin: calc(var(--space-3) * -1) 0 var(--space-4);
+  color: var(--color-blue);
+  font-weight: 650;
+}
+
 .sectionLead {
   max-width: 64ch;
   margin-bottom: var(--space-5);
