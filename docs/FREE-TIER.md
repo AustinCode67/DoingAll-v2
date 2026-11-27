@@ -1,6 +1,6 @@
 # Free-tier limits and budget
 
-Status: **Phase 8**. Limits were verified against the official docs on **2026-11-24** (not re-fetched in Phase 8; recheck the Workers Logs pricing change of 1 Dec 2026 before Phase 9). The AI neuron budget was measured in Phase 5. The estimate for 50 visitors a day is at the end, with each number marked as **measured** or **assumed**.
+Status: **Phase 9**. Limits were verified against the official docs on **2026-11-24** and the Workers limits, cron, rate-limit and Workers Logs pages were re-read on **2026-11-27** (changes are in the table below). The AI neuron budget was measured in Phase 5. The estimate for 50 visitors a day is near the end, with each number marked as **measured** or **assumed**, followed by what the first production deploy showed.
 
 ## Cloudflare Workers Free
 
@@ -17,7 +17,7 @@ Status: **Phase 8**. Limits were verified against the official docs on **2026-11
 | Worker size | 64 MiB uncompressed (there is no compressed limit) | same |
 | Static asset files per version / max file size | 20,000 / 25 MiB | same |
 | Static asset requests | Free and unlimited. Requests matched by `run_worker_first` (our `/api/*`) are billed as Worker requests and return 429 once the daily limit is used up. | [Static assets billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/), [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/) |
-| Workers Logs | 200,000 events/day. The pricing table says 3-day retention, but the Limits section of the same page says 7 days. **From 1 Dec 2026, Workers Logs moves to Cloudflare Observability pricing**. Free-plan details are not stated, so recheck before Phase 9. | [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/) |
+| Workers Logs | **Until 30 Nov 2026:** 200,000 events/day, 3 days retention (the Limits section of the same page says 7). **From 1 Dec 2026 (automatic, re-read 2026-11-27):** Workers Logs uses Observability pricing. The Free plan gets **0.5 GB/day ingestion** and **7 days retention**. Extra ingestion is "not available" on Free: when the daily allowance is used up, Cloudflare stops ingesting new data until 00:00 UTC, and existing data stays queryable until it expires. Nothing is billed for Free, and nothing has to be done (no opt-in, upgrade or payment method is mentioned). **Not stated:** how `head_sampling_rate` interacts with the new model, and an explicit "never billed" sentence for Free. | [Workers Logs](https://developers.cloudflare.com/workers/observability/logs/workers-logs/), [Observability pricing](https://developers.cloudflare.com/observability/pricing/) |
 | Rate Limiting binding | `period` must be 10 or 60. Limits are approximate and apply per Cloudflare location. Requires Wrangler ≥ 4.36.0. **Free-plan availability is not stated in the docs**: verify in Phase 1/3. | [Rate limit binding](https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/) |
 
 ## Workers AI (shared across the whole account)
@@ -129,7 +129,7 @@ Headroom: the global budget leaves **5,000 neurons/day** for anything else on th
 
 ### Workers Logs
 
-With `head_sampling_rate: 0.1` and about 2,500 requests a day, expect roughly 250 events a day against the 200,000 allowance. The Free-plan terms from 1 Dec 2026 are still to be rechecked.
+With `head_sampling_rate: 0.1` and about 2,500 requests a day, expect roughly 250 events a day. Before 1 Dec 2026 that is against 200,000 events/day; from 1 Dec it is against 0.5 GB/day of ingestion (see the table above). Even at a generous 2 KB per event, 250 events is about 0.5 MB, roughly 0.1% of 0.5 GB. **The per-event size is an assumption**; the real figure is in the Cloudflare dashboard once there is traffic.
 
 ### Summary
 
@@ -142,3 +142,25 @@ With `head_sampling_rate: 0.1` and about 2,500 requests a day, expect roughly 25
 | Workers AI | at most 5,000 of 10,000 neurons/day (hard-capped) | 2× |
 
 **Neon compute is the tightest limit**, so it is the one to watch in Phase 9. There are no keep-alive pings by design.
+
+## What the first production deploy showed (Phase 9, 2026-11-27)
+
+Everything below was **measured** against `https://doingall.austinyap0321.workers.dev` unless it says otherwise.
+
+| Question left open earlier | Answer |
+|---|---|
+| Is the **Rate Limiting binding** available on Workers Free? (the docs never say) | **Yes.** The deploy accepted all four limiters, and the AUTH limiter blocks: 3 of 14 bad logins from one IP got `429` (Cloudflare calls the limits approximate, so not exactly 4). |
+| Is there a free **Cron Trigger** slot? | **Yes.** `17 */6 * * *` registered on the first deploy. How many slots the account has left was not checked (5 per account on Free). |
+| Does **Workers AI** work on Free with the chosen model? | **Yes.** One production call to suggest-workflow answered `source=ai` with 7 steps in 14.0 s. |
+| Worker size and startup | Bundle 432.5 KB (120.4 KB gzip). Total upload 422.39 KiB (116.75 KiB gzip). Worker startup 29 ms (limit 1 s). |
+| Cost of waking Neon | Cold sign-in without pre-warm: median **1,031 ms** (1,018 to 1,354). Warm: median **142 ms** (128 to 177). So a cold database adds about 0.9 s, which the pre-warm call hides: with pre-warm, median **238 ms** (212 to 440). |
+| **CPU time per request** (limit 10 ms) | **Not measured.** No request in the smoke test (12 checks), the rate-limit probe (14 requests) or the timing runs (about 30 requests) failed with Cloudflare's CPU-limit error, but that is not a measurement. Read the Worker's CPU time chart in the Cloudflare dashboard (Workers & Pages, `doingall`, Metrics). It shows percentiles for the whole Worker, not per route. |
+
+### Lighthouse mobile on the live landing page (2026-11-27, before the hero performance fix)
+
+| Run | Performance | Accessibility | Best Practices | SEO | LCP | CLS | TBT |
+|---|---|---|---|---|---|---|---|
+| 1 | 79 | 100 | 100 | 100 | 0.8 s | 0 | 730 ms |
+| 2 (better) | **87** | **100** | **100** | **100** | 1.1 s | 0 | 330 ms |
+
+Targets from the brief: Performance 90 or more, Accessibility 95 or more, Best Practices 95 or more, SEO 100. **Performance missed (87).** The cause was the hero animations: with reduced motion forced, two extra runs scored 92 and 95 and Rendering time fell from about 1.3 s to about 55 ms. A fix is committed locally but **not deployed** (see `DEPLOYMENT.md`).

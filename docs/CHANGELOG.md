@@ -1,5 +1,14 @@
 # Changelog
 
+## Phase 9: first production deploy (2026-11-27)
+- **Deployed once** to `https://doingall.austinyap0321.workers.dev` (Worker `doingall`, Neon `production` branch migrated). Versions, order of steps, rollback note and the production checks are in `docs/DEPLOYMENT.md`.
+- **New safety tools:** a deploy guard (deletes the `.dev.vars` copy the build leaves in `dist/` and stops the deploy on any secret file, secret value or wrong Worker name), `db:target` (compares which Neon endpoint two env files point at, without connecting; it caught a wrong paste), a smoke test and a login-timing script.
+- **Rate limiting fails open on anything that is not an explicit `success: false`**, so a missing, throwing or malformed binding can never block or 500 requests. Tests cover 7 failure variants across all four limiters.
+- **Production results:** smoke test 12 of 12; sign-in median 142 ms warm, 238 ms cold with pre-warm, 1,031 ms cold without; the Rate Limiting binding, a Cron Trigger and Workers AI (granite) all work on Workers Free; Lighthouse mobile 87 / 100 / 100 / 100 (Performance misses the 90 target).
+- **Hero performance fix** (committed, not deployed): the orbit became separately rotated layers and the connector lights moved to transform/opacity-only animations, with an off-screen pause. Locally, Lighthouse performance rose from 69/72 to 99/99. FCP/LCP rose from 0.6 to 0.7 s to about 1.1 s.
+- **Still open:** Worker CPU time per request (dashboard), deletion of one throw-away timing account, and a second deploy for the hero fix.
+- `docs/FREE-TIER.md`: the Workers Logs row now has the terms that apply from 1 Dec 2026 (Free: 0.5 GB/day, 7 days, ingestion stops at the limit, nothing billed), plus a section on what the first deploy showed.
+
 ## Phase 8: quality gate (2026-11-27)
 - **Landing redesign** (before the gate, same uncommitted change set): new hero ("Plan work in minutes", one gradient word, workflow diagram of four glowing connected cards), three feature cards, a product section with a real screenshot of the fictional demo workspace in a browser-style frame, a "Team and roles" section with a plain-text role table, and "Free to try: RM0" instead of statistics. "DO MORE. MANAGE LESS." moved to the footer and the meta description. Gradient text contrast and the role table are checked by tests; the table is checked cell by cell against `shared/permissions.ts`. Everything honours `prefers-reduced-motion`. Landing JS: 106.19 KB gzip (budget 120 KB).
 - **SEO and link previews:** static canonical, Open Graph and Twitter tags in `index.html` with absolute production URLs; `public/og-image.png` (1200×630, 236 KB, made from the real hero by `npm.cmd run og:image`); `robots.txt`, `sitemap.xml` (public pages only) and `site.webmanifest`; `X-Robots-Tag: noindex, nofollow` on `/app/*` in addition to each workspace screen's `noindex` meta tag.
