@@ -128,7 +128,13 @@
   }
 }
 
-@media (max-width: 479px) {
+/* "Try the live demo" needs 481px next to the logo and "Log in". It is hidden below 520px (about 40px
+   of spare room where it comes back); the hero has the same button, so small screens keep a demo entry. */
+.headerDemo button {
+  white-space: nowrap;
+}
+
+@media (max-width: 519px) {
   .headerDemo {
     display: none;
   }

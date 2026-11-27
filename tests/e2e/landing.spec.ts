@@ -175,7 +175,8 @@ test('hero calls to action, RM0 line, feature cards and product frame', async ({
   await expect(main.getByRole('button', { name: 'Try the live demo' })).toBeVisible();
   const how = main.getByRole('link', { name: 'See how it works' });
   await expect(how).toHaveAttribute('href', '/#features');
-  await expect(main.getByText('Free to try: RM0')).toBeVisible();
+  await expect(main.getByText('Free to try, no card needed')).toBeVisible();
+  await expect(main.getByText('RM0')).toHaveCount(0); // RM0 describes the hosting budget in the docs, not the visitor offer
   // No invented statistics: nothing like "10,000+" or "99%" in the hero.
   await expect(page.locator('section[aria-labelledby="hero-title"]')).not.toContainText(/\d[\d,.]*\s*(\+|%|k\b)/i);
 
@@ -299,4 +300,42 @@ test('nothing on the landing page links to the v1 demo or the v1 repository', as
   const footer = await page.getByRole('contentinfo').locator('a[href]').evaluateAll((els) => els.map((el) => el.getAttribute('href')));
   expect(footer).toEqual(['https://austin-zachary-portfolio-v2.netlify.app', 'https://github.com/AustinCode67/DoingAll-v2']);
   await expect(page.getByRole('contentinfo').getByRole('link', { name: 'v2 source' })).toHaveAttribute('href', 'https://github.com/AustinCode67/DoingAll-v2');
+});
+
+// ---- Copy: one label for both demo buttons, and the header one never wraps or overflows ----
+
+test('both demo buttons say "Try the live demo", and the header one stays on one line and above 44 px', async ({ page }) => {
+  await stubWarm(page);
+  for (const width of [520, 600, 768, 1024, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/');
+    const header = page.getByRole('banner').getByRole('button', { name: 'Try the live demo' });
+    await expect(header, `header button at ${width}px`).toBeVisible();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Try the live demo' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Try the demo', exact: true })).toHaveCount(0);
+    const m = await header.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const label = document.createRange();
+      label.selectNodeContents(el.querySelector('span')!);
+      const bar = el.closest('header') as HTMLElement;
+      return { height: box.height, right: box.right, lines: label.getClientRects().length, viewport: window.innerWidth, overflow: bar.scrollWidth > bar.clientWidth, hasIcon: el.querySelector('svg') !== null };
+    });
+    expect(m.lines, `label lines at ${width}px`).toBe(1);
+    expect(m.height, `height at ${width}px`).toBeGreaterThanOrEqual(44);
+    expect(m.right, `right edge at ${width}px`).toBeLessThanOrEqual(m.viewport);
+    expect(m.overflow, `header overflow at ${width}px`).toBe(false);
+    expect(m.hasIcon).toBe(true);
+  }
+});
+
+test('below 520px the header demo button is hidden (the hero has one) and the header does not overflow', async ({ page }) => {
+  await stubWarm(page);
+  for (const width of [320, 390, 480, 519]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/');
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Try the live demo' })).toBeHidden();
+    await expect(page.getByRole('main').getByRole('button', { name: 'Try the live demo' })).toBeVisible();
+    const overflow = await page.getByRole('banner').evaluate((bar) => bar.scrollWidth > bar.clientWidth);
+    expect(overflow, `header overflow at ${width}px`).toBe(false);
+  }
 });

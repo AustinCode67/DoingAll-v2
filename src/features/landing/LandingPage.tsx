@@ -58,7 +58,7 @@ export function LandingPage() {
           </div>
           <p className={styles.free}>
             <CheckCircle2 size={18} aria-hidden="true" />
-            <span>Free to try: RM0</span>
+            <span>Free to try, no card needed</span>
           </p>
           <p className={styles.note}>
             No sign-up needed for the demo. It resets automatically within 24 hours. Prefer your own account?{' '}

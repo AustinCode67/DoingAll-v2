@@ -30,7 +30,7 @@ export function PublicLayout() {
               Log in
             </ButtonLink>
             <span className={styles.headerDemo}>
-              <DemoButton size="md" label="Try the demo" />
+              <DemoButton size="md" />
             </span>
           </div>
         </div>
