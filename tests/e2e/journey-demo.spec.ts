@@ -28,6 +28,8 @@ test('demo journey: customer, task, AI-drafted workflow, launch, run progress, i
   const workspaceUrl = page.url();
   expect((await trackSignedInUser(page)).isDemo).toBe(true);
   await expect(page.getByRole('heading', { level: 1, name: 'Dashboard' })).toBeVisible();
+  // The workspace is private: it asks search engines not to index it (public pages do not).
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   await expect(page.getByTestId('kpi')).toHaveCount(6);
   await expect(page.getByRole('region', { name: 'Demo notice' })).toContainText('resets automatically within 24 hours');
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', 'noindex');

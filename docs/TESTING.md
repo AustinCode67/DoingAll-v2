@@ -10,6 +10,10 @@ PowerShell users: write `npm.cmd` and `npx.cmd`, and quote paths that contain sp
 | Browser tests against the production build | `npm.cmd run preview:e2e` in one terminal, then `$env:E2E_BASE_URL='http://localhost:5173'; npm.cmd run test:e2e` | same |
 | Database integration tests | `npm.cmd run test:neon` | Neon dev branch |
 
+Regenerating the link-preview image (run it whenever the landing hero changes): start `npm.cmd run dev`, then run `npm.cmd run og:image`. It fails if the PNG is over 300 KB.
+
+Headers on the production build: `npm.cmd run preview:e2e`, then `curl.exe -I http://localhost:5173/`.
+
 ## What each layer covers
 
 - **`tests/worker/`**: the API against a real Postgres engine (PGlite), including every route for every role.
@@ -18,7 +22,9 @@ PowerShell users: write `npm.cmd` and `npx.cmd`, and quote paths that contain sp
   - `journey-demo`: demo start → customer → task → status → AI-drafted workflow → save → activate → launch → run progress → invite link → logout.
   - `journey-registered`: register → workspace → invite → member limits (UI and API) → role change → removal → log back in.
   - `workspace-pages`: all 14 screens: axe, landmarks, skip link, five widths with screenshots, the mobile drawer.
-  - `a11y`, `responsive`, `landing`, `components`, `smoke`, `auth`, `join`: public pages and shared components.
+  - `a11y`, `responsive`, `landing`, `components`, `smoke`, `auth`, `join`: public pages and shared components. `landing` also covers the gradient headline's contrast, the workflow diagram (text alternative, glow, reduced motion, the 768 px switch), the feature cards, and the role table at 320 px.
+  - `seo`: static Open Graph, Twitter and canonical tags in the raw HTML, `og-image.png` (1200×630, under 300 KB), `robots.txt`, `sitemap.xml`, the manifest, no `noindex` on public pages, and `X-Robots-Tag` on `/app/*` (production build only).
+- **`tests/app/landing-roles.test.ts`**: every cell of the landing page's role table is checked against `shared/permissions.ts`.
 
 Screenshots go to `test-results/screenshots/` (git-ignored). Each axe result is attached to the test report.
 

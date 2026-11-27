@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Public pages only. /join needs an invitation link and /app/* is private. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://doingall.austinyap0321.workers.dev/</loc></url>
+  <url><loc>https://doingall.austinyap0321.workers.dev/login</loc></url>
+  <url><loc>https://doingall.austinyap0321.workers.dev/register</loc></url>
+</urlset>

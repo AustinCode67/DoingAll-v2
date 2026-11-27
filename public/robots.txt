@@ -1,0 +1,6 @@
+# The workspace and the API are private. The public pages are listed in the sitemap.
+User-agent: *
+Disallow: /app/
+Disallow: /api/
+
+Sitemap: https://doingall.austinyap0321.workers.dev/sitemap.xml

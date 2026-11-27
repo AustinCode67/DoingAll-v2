@@ -1,0 +1,11 @@
+{
+  "name": "DoingAll",
+  "short_name": "DoingAll",
+  "description": "AI-powered business management for customers, tasks, team and workflows.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#090e1b",
+  "theme_color": "#090e1b",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

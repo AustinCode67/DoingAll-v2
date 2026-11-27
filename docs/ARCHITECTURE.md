@@ -1,6 +1,6 @@
 # Architecture
 
-Status: **Phase 1**. The full write-up and Mermaid diagram are added in Phase 8.
+Status: **Phase 8**. The diagrams below describe the code as built and tested locally. Nothing is deployed yet (Phase 9).
 
 ## Shape
 
@@ -11,6 +11,63 @@ One Cloudflare Worker named `doingall`:
 - `public/_headers` sets the CSP and security headers on static responses. The Worker sets its own headers on API responses.
 
 `@cloudflare/vite-plugin` runs the Worker inside `workerd` during `vite dev`/`vite preview` and builds both halves. `vite build` writes `dist/client` (assets) and `dist/doingall` (Worker + a generated `wrangler.json` that `wrangler deploy` picks up via `.wrangler/deploy/config.json`).
+
+## Diagram
+
+```mermaid
+flowchart LR
+  B["Browser<br/>React 19 SPA"]
+
+  subgraph W["Cloudflare Worker: doingall (Workers Free)"]
+    direction TB
+    A["Static assets<br/>dist/client, free and unlimited<br/>CSP + security headers from _headers"]
+    H["Hono API at /api/*<br/>Origin and JSON checks, rate limits,<br/>sessions, roles, Zod validation"]
+    C["Cron every 6 h<br/>cleanup_expired()"]
+  end
+
+  N[("Neon Postgres 18<br/>project doingall-v2, AWS Singapore<br/>bcrypt with pgcrypto, demo seeding in SQL")]
+  AI["Workers AI binding<br/>granite-4.0-h-micro<br/>5,000 neurons/day budget"]
+  RL["Workers Rate Limiting binding<br/>auth, demo, api, ai"]
+  T["Deterministic templates<br/>rule-based fallback"]
+
+  B -- "pages, JS, CSS, images" --> A
+  B -- "JSON over HTTPS" --> H
+  H -- "HTTP driver: sql.query / sql.transaction" --> N
+  H --> RL
+  H -- "suggest, analyze, recommendations" --> AI
+  H -. "AI off, over budget or invalid output" .-> T
+  C --> N
+```
+
+### Request path
+
+1. **Static request** (HTML, JS, CSS, images): answered by Workers Static Assets. No Worker code runs, so it costs no CPU and no request quota. Unknown page paths fall back to `index.html` (single-page app).
+2. **`/api/*` request**: always runs the Worker first (`run_worker_first`). The middleware order is: request ID and headers → database handle → `Origin` check (CSRF) → 64 KB body limit → session lookup → rate limit → route. Workspace routes then check membership and the role, and every query filters by `organization_id`.
+3. **Login** is one SQL statement: find the user, run `crypt()` exactly once and create the session. Pre-warming (`GET /api/warm`) hides Neon's wake-up time while the visitor is typing.
+4. **Demo start** is one SQL function call (`start_demo`) that creates the demo user, session and a fictional workspace inside Postgres. The cap on live demos is enforced in the same call under an advisory lock.
+5. **AI calls** reserve a worst-case neuron cost first, call the model once (90 s timeout), validate the answer with strict Zod schemas and fall back to rules on any problem. Every answer is labelled `ai` or `rules`, and nothing is saved until the user saves it.
+
+### Source layout
+
+| Folder | What it holds |
+|---|---|
+| `src/` | React app. `app/` router and layout, `features/` per area (landing, auth, demo, workspace), `components/ui/` the component set, `styles/tokens.css` the design tokens |
+| `worker/` | Hono API. `routes/`, `middleware/`, `auth/` (session SQL and cookie), `ai/` (contracts, prompts, templates), `db/` (Neon HTTP driver wrapper) |
+| `shared/` | Zod schemas, API types and the permission matrix, used by both sides |
+| `db/migrations/` | forward-only SQL, applied only by `npm.cmd run db:migrate` |
+| `tests/` | `worker/` (API on PGlite), `app/` (pure logic), `e2e/` (Playwright + axe), `ai-eval/`, `neon/` |
+
+### Key decisions and why
+
+| Decision | Why |
+|---|---|
+| One Worker for pages and API | One deployment, one origin (no CORS), static files stay free |
+| Neon over HTTP, not WebSockets | No connection to open per request; `sql.transaction([...])` gives atomic multi-statement writes |
+| bcrypt inside Postgres | Workers Free allows 10 ms CPU per request; JavaScript bcrypt needs about 110–156 ms |
+| Origin + JSON + SameSite instead of CSRF tokens | Same protection for a same-origin JSON API, with one fewer round trip (see `SECURITY.md`) |
+| Pre-warm instead of keep-alive pings | Pings would burn Neon's 100 CU-hours; pre-warm only wakes it when someone arrives |
+| AI is optional by design | Rules give the same output shape, so the demo never looks broken (see `FREE-TIER.md` for the neuron budget) |
+| Demo data created in SQL | The Worker spends almost no CPU on seeding 50+ rows |
 
 ## TypeScript projects
 

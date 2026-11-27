@@ -1,6 +1,6 @@
 # Security
 
-Status: **Phase 3**: authentication, sessions, CSRF and abuse protection. Phase 8 adds the full review (CSP, XSS, IDOR, dependency audit).
+Status: **Phase 8 review done** (2026-11-27). The sections up to "Errors and logging" describe the Phase 3 design (authentication, sessions, CSRF, abuse protection). The "Phase 8 review" section at the end covers headers, CSP, XSS, SQL injection, IDOR, secrets, error leaks and the dependency audit. Everything was checked on a local build, not on the deployed site: production is verified in Phase 9.
 
 ## Passwords: bcrypt inside Postgres
 
@@ -70,3 +70,77 @@ Demo users have no password, and a database trigger stops demo users and real wo
 - Database errors are reduced to `DbError` (SQLSTATE + constraint name). SQL text, parameters and server messages are dropped before anything can be logged.
 - Logs are JSON events with request ID, error class or SQLSTATE only. Never bodies, passwords, tokens, cookies or emails.
 - API responses: `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`. Static assets: strict CSP and related headers from `public/_headers`.
+
+## Phase 8 review (2026-11-27)
+
+How this was checked: `curl.exe -I` against the production build (`npm.cmd run preview:e2e`), the full Playwright suite against that same build (so the CSP is enforced), source searches, and a read of every route's SQL. **Local only.** Nothing here has been verified on `workers.dev` yet (Phase 9).
+
+### Response headers (seen with `curl.exe -I`)
+
+| Response | Headers present |
+|---|---|
+| Static files (`/`, `/assets/*`, `/og-image.png`, `/robots.txt`) | `Content-Security-Policy`, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (camera, microphone, geolocation, payment, usb and browsing-topics all off), `Cross-Origin-Opener-Policy: same-origin` |
+| `/assets/*` | the above plus `Cache-Control: public, max-age=31536000, immutable` |
+| `/app/*` | the above plus `X-Robots-Tag: noindex, nofollow` |
+| `/api/*` (JSON) | `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Request-Id` |
+
+API responses carry no CSP or HSTS on purpose: they are JSON and never rendered as pages, and `nosniff` stops a browser treating them as anything else.
+
+### Content-Security-Policy
+
+```
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:;
+connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'
+```
+
+- **Scripts** come only from our own origin: no inline scripts, no `eval`, no third-party scripts. An injected `<script>` or `onclick` would not run.
+- **Everything else** (images, fetch, fonts, forms) is limited to our origin. System fonts only, so nothing external is ever requested.
+- **`style-src 'unsafe-inline'` is the one loosening.** The brief requires it, and the React app uses inline `style` attributes (for example the landing diagram's grid placement and progress bars). Inline styles cannot run code; the remaining risk is CSS-only tricks such as restyling content, and there is no way to inject markup in the first place (see XSS).
+- **Verified:** the Playwright suite fails on any console error, which includes CSP violations. It passed against the production build for every public page and for both end-to-end journeys (demo and registered).
+- `frame-ancestors 'none'` and `X-Frame-Options: DENY` stop the app being embedded (clickjacking).
+
+### XSS
+
+- `src/` and `worker/` contain no `dangerouslySetInnerHTML`, `innerHTML`, `outerHTML`, `eval`, `new Function`, `document.write` or `javascript:` URLs (searched). React escapes all text.
+- User text (customer names, task titles, workflow text, AI drafts) is only ever rendered as text. The only `href` built from data is the error-summary anchor (`#fieldName`, with names fixed in code).
+- `?next=` after sign-in goes through `safeNext()`: only same-site paths, never `//host` or `https://…` (unit-tested), so it cannot be an open redirect.
+- The invitation token travels in the URL **fragment** (never sent to a server), is moved into `sessionStorage` and removed after use.
+- No `localStorage`. The session is an `HttpOnly` cookie that scripts cannot read.
+
+### SQL injection
+
+- Every value reaches Postgres as a `$n` parameter through `sql.query(text, params)` or `sql.transaction([...])`. No call site builds SQL from request data (searched for template-literal SQL).
+- The only strings interpolated into SQL are fixed fragments written in code (`worker/lib/sql.ts`: `taskJson`, `customerJson`, table aliases). User-chosen options such as `sort` are checked against an allow-list (`enumParam`) before they pick between fixed queries.
+- Search text becomes an `ILIKE` pattern with `%`, `_` and `\` escaped (`searchPattern`), so a search cannot act as a wildcard.
+- Path ids must be UUIDs, otherwise the answer is `404` before any query runs.
+
+### IDOR (reaching another workspace's data)
+
+- Every `/organizations/:orgId/*` request passes `requireMembership` (a membership lookup). A non-member, and a malformed id, both get **404**, so the existence of a workspace is not revealed.
+- Every query in those routes **also** filters by `organization_id` (read through `customers`, `tasks`, `workflows`, `runs`, `team` and `organizations`). A task, customer, workflow, run or invitation id from another workspace therefore returns 404 even for a member of this one. `tests/worker/business/permissions.test.ts` and `tests/worker/db/schema.test.ts` cover cross-workspace ids and the composite foreign keys that stop workspaces mixing inside the database.
+- Roles are checked on the server for every route (`allow('read' | 'write' | 'owner')`). `docs/PERMISSIONS.md` is generated from the same matrix the tests check.
+
+### Secrets
+
+- No `.env`, `.dev.vars`, `*.pem` or `*.key` file is tracked (`git ls-files`). `DATABASE_URL` is read only from `.dev.vars` (local) or a Worker secret (production). `wrangler.jsonc` holds only non-secret variables.
+- A search of tracked files for connection strings and token patterns finds only two fake strings (`postgres://user:pw@host/db`) inside tests that prove error messages are scrubbed.
+- No `VITE_*` variable exists, and the browser bundle contains no configuration beyond the public site URL.
+
+### Error leaks
+
+- All errors use one JSON shape. Unexpected errors return a generic 500, and database trouble a friendly 503. Database errors are reduced to a SQLSTATE and constraint name before logging, so SQL text, parameters and server messages cannot leak (`tests/worker/db/db-errors.test.ts`, `tests/worker/health.test.ts`).
+- Logs never contain bodies, passwords, tokens, cookies or e-mail addresses. `wrangler.jsonc` also redacts query strings from Workers Logs.
+- Unknown `/api/*` paths return a JSON 404, not an HTML page.
+
+### Dependencies
+
+`npm.cmd audit --omit=dev` and `npm.cmd audit`: **0 vulnerabilities** (2026-11-27). Newer patch versions exist for `hono` (4.13.23), `vite` (8.4.0), `vitest`, `lucide-react` and `@cloudflare/vite-plugin`. None fixes an advisory, and all stay pinned until a deliberate upgrade. `@electric-sql/pglite` stays on 0.5.17 on purpose (Postgres 18.7, the same as Neon).
+
+### Accepted risks and open items
+
+- **Rate limiting on Workers Free is not yet proven.** The code lets the request through if the binding is missing, so an outage cannot take the app down, but it also means abuse protection is off if the binding is unavailable. Confirmed or refuted at the first deploy (Phase 9).
+- **E-mail addresses are not verified.** The invitation token (a secret shown once to the Owner) is the real protection. The matching-e-mail rule is an extra consent check, not proof of ownership.
+- **Registration reveals that an e-mail is taken** (`409`), as v1 did. It is rate limited.
+- **`style-src 'unsafe-inline'`** (see above).
+- **HSTS on `workers.dev`:** our `_headers` sends the header, but `workers.dev` is Cloudflare's domain, so there is no preload or subdomain control.
+- **Not covered:** a penetration test, load testing, and automated dependency alerts (there is no GitHub repository yet).

@@ -20,4 +20,7 @@ Status: **checklist only**. Nothing has been deployed. Phase 9 runs only after A
 6. Production database: Neon **`production`** branch migrated. Neon names its default branch `production`; the brief calls it `main`. The local `dev` branch is a child of it, with auto-delete turned off. (`db:migrate` with a temporary env file and `--confirm-endpoint`), then `db:check` against it.
 7. `npx.cmd wrangler secret put DATABASE_URL`, typed by Austin.
 
+8. **Link-preview files:** `public/og-image.png` matches the current landing hero (`npm.cmd run og:image`).
+9. **The production URL is written in four places** (static files cannot read configuration): `APP_ORIGIN` in `wrangler.jsonc`, `SITE_URL` in `src/lib/site.ts`, and the absolute URLs in `index.html`, `public/robots.txt` and `public/sitemap.xml`. If the Worker's URL ever changes, update all of them (the `seo` E2E test checks `index.html`, `robots.txt` and the sitemap).
+
 Version IDs and the rollback command are recorded here after the first deploy.

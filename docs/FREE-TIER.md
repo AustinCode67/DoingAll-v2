@@ -1,6 +1,6 @@
 # Free-tier limits and budget
 
-Status: **Phase 0 draft**. Limits were verified against the official docs on **2026-11-24**. Usage estimates, AI neuron budget and headroom are added in Phases 5 and 8.
+Status: **Phase 8**. Limits were verified against the official docs on **2026-11-24** (not re-fetched in Phase 8; recheck the Workers Logs pricing change of 1 Dec 2026 before Phase 9). The AI neuron budget was measured in Phase 5. The estimate for 50 visitors a day is at the end, with each number marked as **measured** or **assumed**.
 
 ## Cloudflare Workers Free
 
@@ -85,3 +85,60 @@ Headroom: the global budget leaves **5,000 neurons/day** for anything else on th
 | pgcrypto | Supported | [pgcrypto](https://neon.com/docs/extensions/pgcrypto) |
 | Serverless driver | Since v1.0.0, `sql(text, params)` throws; use `sql.query(text, params)` and `sql.transaction([...])`. Requires Node ≥ 19. | [Serverless driver](https://neon.com/docs/serverless/serverless-driver) |
 | Pooled connection | `-pooler` hostname, recommended for serverless functions | [Connection pooling](https://neon.com/docs/connect/connection-pooling) |
+
+## Usage estimate: 50 visitors a day (Phase 8, 2026-11-27)
+
+"Measured" means I ran it locally on 2026-11-27. "Assumed" means it is a stated assumption, to be replaced by real numbers in Phase 9. **Nothing here is measured on the deployed site.**
+
+### Workers requests (limit: 100,000/day)
+
+- **Measured:** one visit that starts the demo, opens all nine workspace screens once and logs out makes **16** `/api` requests (1 warm-up on the landing page, 1 demo start, 13 for the screens, 1 logout; counted with Playwright against `vite dev`).
+- Static files (HTML, JS, CSS, images) are free and unlimited, so only `/api/*` counts.
+- **Assumed:** a busier visitor who also edits things makes about 3× that, so 50 requests.
+- **50 visitors × 50 = 2,500 requests/day**, plus 4 cron runs. That is **2.5% of the daily limit** (40× headroom). Breakeven is about 2,000 such visitors a day.
+- The rate limits (120 requests a minute per user) cap what a single visitor can do.
+
+### Worker CPU (limit: 10 ms per request)
+
+**Not measured yet.** The design keeps CPU low: bcrypt runs inside Postgres, lists are paginated, multi-row writes are single SQL statements, and the Worker bundle is 119 KB gzip. The p50/p99/max per route are measured on the deployed Worker in Phase 9. If a route exceeds 10 ms the request fails, so Phase 9 is the real test.
+
+### Neon compute (limit: 100 CU-hours a month)
+
+- **Assumed:** the smallest Free compute is 0.25 CU (the figure the brief uses), and Neon suspends it after 5 idle minutes. Each visit keeps it awake for about 10 minutes (about 5 minutes of use plus the 5-minute idle timer).
+- **Worst case, no two visitors overlapping:** 50 visits × 10 min × 30 days = 250 h awake × 0.25 CU = **62.5 CU-hours/month**.
+- **Cron:** the 6-hourly cleanup wakes the database, so 4 wake-ups a day × 5 min ≈ 20 min/day ≈ **2.5 CU-hours/month**.
+- **Total, worst case: about 65 CU-hours a month (65% of the limit).** Real use should be lower because overlapping visits share one awake period. The worst case reaches 100 CU-hours at about **78 non-overlapping visitors a day**.
+- Visitors who only open the landing page also wake the database through the pre-warm call, so they count as visits in this estimate.
+- If the limit is reached, Neon suspends compute until the next period and the API answers its friendly 503; data is kept.
+
+### Neon storage (limit: 1 GB)
+
+- **Measured:** one demo workspace (4 users, 12 customers, 25 tasks, 3 workflows with 12 steps, 2 runs, 10 run tasks) takes **48.6 KB** including indexes, from 100 `start_demo()` calls on PGlite (Postgres 18.7). That is the growth per demo, averaged over 100.
+- The demo cap is 300 live demos, so demos can use at most about **14.6 MB (1.4%)**. Expired demos are deleted every 6 hours.
+- Registered workspaces are capped (1,000 customers, 2,000 tasks, 100 workflows per workspace; 20 workspaces per user).
+
+### Neon egress (limit: 5 GB a month)
+
+**Assumed** under 100 KB of JSON per visit, so 50 visitors × 30 days ≈ 150 MB, about 3% of the limit.
+
+### Workers AI (account limit: 10,000 neurons/day)
+
+- **Measured in Phase 5:** about 5.9 neurons per AI call (granite).
+- **Assumed:** a visitor makes 1–2 AI calls, so 50 visitors ≈ 300–700 neurons a day.
+- **Hard ceilings:** 150 neurons per demo user and 5,000 neurons a day for the whole app (50% of the allowance). After that, users see the rule-based template, never an error. The app cannot take more than 5,000 neurons plus one request in flight (about 70), whatever the traffic.
+
+### Workers Logs
+
+With `head_sampling_rate: 0.1` and about 2,500 requests a day, expect roughly 250 events a day against the 200,000 allowance. The Free-plan terms from 1 Dec 2026 are still to be rechecked.
+
+### Summary
+
+| Limit | Estimated use at 50 visitors/day | Headroom |
+|---|---|---|
+| Worker requests | 2,500/day of 100,000 | 40× |
+| Neon compute (worst case) | about 65 of 100 CU-hours/month | 1.5× |
+| Neon storage | at most about 15 MB of 1 GB | 65× |
+| Neon egress | about 150 MB of 5 GB | 33× |
+| Workers AI | at most 5,000 of 10,000 neurons/day (hard-capped) | 2× |
+
+**Neon compute is the tightest limit**, so it is the one to watch in Phase 9. There are no keep-alive pings by design.
