@@ -23,3 +23,7 @@ blob-report/
 .DS_Store
 Thumbs.db
 *.log
+
+# Working notes for the AI assistant: kept on disk, not published
+CLAUDE.md
+docs/V2_BRIEF.md

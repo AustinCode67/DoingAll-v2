@@ -17,7 +17,7 @@ Status: **deployed twice** (2026-11-27) to `https://doingall.austinyap0321.worke
    - `dist/client` contains only public files (`index.html`, `assets/*`, `favicon.svg`, `_headers`, …).
 4. Read-only check that the account still has a free Cron Trigger slot (Free plan: 5 per account), and that `doingall` is still unused.
 5. Recheck Workers Logs pricing (Cloudflare Observability pricing applies from 2026-12-01).
-6. Production database: Neon **`production`** branch migrated. Neon names its default branch `production`; the brief calls it `main`. The local `dev` branch is a child of it, with auto-delete turned off. (`db:migrate` with a temporary env file and `--confirm-endpoint`), then `db:check` against it.
+6. Production database: Neon **`production`** branch migrated. Neon names its default branch `production`; the original plan called it `main`. The local `dev` branch is a child of it, with auto-delete turned off. (`db:migrate` with a temporary env file and `--confirm-endpoint`), then `db:check` against it.
 7. `npx.cmd wrangler secret put DATABASE_URL`, typed by Austin.
 
 8. **Link-preview files:** `public/og-image.png` matches the current landing hero (`npm.cmd run og:image`).
@@ -65,7 +65,7 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
   | Cold, no pre-warm | 1,031, 1,354, 1,018 | **1,031** | under 2,000 ms | meets |
 
   Each timed sign-in reuses an open connection (a health call first), as a browser that has loaded the page would.
-- **Lighthouse mobile** on the live landing page (Lighthouse 13.6.0), before the hero performance fix: Performance **87** (the other run 79), Accessibility **100**, Best Practices **100**, SEO **100**; LCP 1.1 s, CLS 0, TBT 330 ms. **Performance misses the brief's target of 90.** Cause and fix below.
+- **Lighthouse mobile** on the live landing page (Lighthouse 13.6.0), before the hero performance fix: Performance **87** (the other run 79), Accessibility **100**, Best Practices **100**, SEO **100**; LCP 1.1 s, CLS 0, TBT 330 ms. **Performance misses my target of 90.** Cause and fix below.
 
 ### Second deployment: the hero performance fix (2026-11-27, 17:10 UTC)
 - **What shipped:** commit `89af05d` (hero animations on transform and opacity only, orbit as separate GPU layers, pause while off screen) and the docs commit `4ad7d85`. Nothing else. Version `78ec0342-d3bc-46ff-ad91-9778df228a82`. Only the 29 changed asset files were uploaded (40 were already there); Worker startup 55 ms. The deploy guard passed again.
@@ -79,7 +79,7 @@ Bindings (names only): `AI`, `AUTH_LIMITER`, `DEMO_LIMITER`, `API_LIMITER`, `AI_
   | **after, run 1 (better)** | **86** | **100** | **100** | **100** | **0.8 s** | **0.8 s** | **0** | **500 ms** | **3.9 s** | **69 ms** |
   | after, run 2 | 85 | 100 | 100 | 100 | 0.8 s | 0.8 s | 0 | 530 ms | 3.5 s | 72 ms |
 
-- **Result: the Performance score did not improve (86 against 87), and the brief's target of 90 is still missed.** The fix did what it was meant to: Rendering fell from 1.2–1.5 s to about 70 ms and Speed Index improved from 4.7–6.2 s to 3.5–3.9 s. Accessibility, Best Practices and SEO are unchanged and above target.
+- **Result: the Performance score did not improve (86 against 87), and my target of 90 is still missed.** The fix did what it was meant to: Rendering fell from 1.2–1.5 s to about 70 ms and Speed Index improved from 4.7–6.2 s to 3.5–3.9 s. Accessibility, Best Practices and SEO are unchanged and above target.
 - **Why TBT is still 500 ms, and why the local numbers were misleading:** the long tasks (about 300 ms of style and layout at roughly 0.8 s, then about 180 ms and 100–160 ms more) are the same on the live site and in the local preview. Total Blocking Time only counts tasks after First Contentful Paint. On the live site FCP is 0.8 s, so those tasks count (TBT 500 ms). In the local preview FCP came later (1.1 to 1.4 s), so the same tasks fell before FCP and TBT read 20 ms. The local "99" was therefore partly an artifact of when FCP happened, not a smaller amount of work. The remaining cost is laying out the whole long landing page at once (Style & Layout about 400 ms plus about 650 ms "Other"), not the animations.
 - **Next step, if the 90 target matters:** skip rendering below-the-fold sections until they are near the viewport (`content-visibility: auto` with a size estimate), and re-measure on the live site, not on a local preview. It needs a test change, because axe and the 44 px check could stop seeing skipped sections unless the tests switch it off, so it was not done here.
 

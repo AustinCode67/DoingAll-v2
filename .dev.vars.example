@@ -1,5 +1,8 @@
 # Copy to .dev.vars (ignored by git) for local development.
 # Never commit real values. DATABASE_URL = the POOLED Neon "dev" branch URL (Phase 2).
 DATABASE_URL=
+# The endpoint id of that dev branch: the "ep-..." part of its host name (an id, not a secret).
+# The browser-test cleanup (npm run test:e2e) deletes test users only when DATABASE_URL points at this endpoint.
+E2E_DB_ENDPOINT=
 APP_ENV=development
 APP_ORIGIN=http://localhost:5173

@@ -1,4 +1,4 @@
-// The demo journey from the brief, on the real API and the Neon dev branch:
+// The main demo journey, on the real API and the Neon dev branch:
 // demo start -> customer -> task -> move status -> build a workflow with an AI suggestion (the
 // rule-based template, because plain `npm run dev` has no AI) -> save -> activate -> launch ->
 // check run progress -> invite link -> logout. axe runs on every screen along the way.

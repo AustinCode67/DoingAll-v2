@@ -124,7 +124,7 @@ npm.cmd run check         # typecheck, lint, tests, build, bundle budget
 npm.cmd run test:e2e      # browser tests, need the Neon dev branch
 ```
 
-`test:e2e` creates test users and deletes them afterwards, and only does so when `DATABASE_URL` points at the endpoint named in `E2E_DB_ENDPOINT` (set it to your dev branch's endpoint id, the `ep-...` part of the host name), as a safety guard against touching the wrong database. See [docs/TESTING.md](docs/TESTING.md).
+`test:e2e` creates test users and deletes them afterwards. As a safety guard against touching the wrong database it only deletes when `DATABASE_URL` points at the endpoint you declare in `.dev.vars` as `E2E_DB_ENDPOINT=ep-...` (your dev branch's endpoint id, the `ep-...` part of the host name; add that line next to `DATABASE_URL`). Without it the cleanup is skipped and the test data stays. See [docs/TESTING.md](docs/TESTING.md).
 
 Deploying your own copy to Cloudflare is described in [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). The Worker name and the production URL are written in a few places (listed there), so change them together.
 

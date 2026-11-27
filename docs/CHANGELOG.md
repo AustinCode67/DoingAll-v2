@@ -6,6 +6,7 @@
 - **Landing page:** "Software Engineering student at Sunway University" added under the "Built by Austin" heading and to the footer. The footer links to v1 (repository and demo) stay hidden, and a test now checks that nothing on the landing page links to v1.
 - **Publish-safety scan** (current files, all 17 commits, commit metadata): no local secret value, token, key or secret-looking file anywhere in the files or the history; the only credential-shaped strings are fake values in tests. Items left for Austin to decide before publishing are listed in the hand-over for `approved: github`.
 - **Docs corrected:** the throw-away timing account was already deleted by Austin; the phone click-through is still pending.
+- **Publish prep:** the AI working-notes files (`CLAUDE.md`, `docs/V2_BRIEF.md`) are no longer part of the repository (ignored, kept on disk), and the docs no longer refer to them. The Neon endpoint ids are placeholders in the docs and are no longer in the code: the browser-test cleanup now deletes only when `DATABASE_URL` matches the dev endpoint declared as `E2E_DB_ENDPOINT` in the developer's own `.dev.vars` (rule in `scripts/lib/e2e-target.ts`, 13 tests), and skips when it is missing. The local history was rewritten before publication to take those files, the private v1 URL and the endpoint ids out of every commit; commit messages and dates are unchanged.
 
 ## Phase 9: production deployment (closed 2026-11-28)
 - **Deployed twice** (2026-11-27) to `https://doingall.austinyap0321.workers.dev` (Worker `doingall`, Neon `production` branch migrated). Versions, order of steps, rollback note and the production checks are in `docs/DEPLOYMENT.md`.
@@ -15,7 +16,7 @@
 - **Hero performance fix** (commit `89af05d`): the orbit became separately rotated layers and the connector lights moved to transform/opacity-only animations, with an off-screen pause.
 - **Second deploy** (version `78ec0342-d3bc-46ff-ad91-9778df228a82`, 17:10 UTC) shipped it. The smoke test passed 12 of 12 again. **Live Lighthouse mobile: 86 / 100 / 100 / 100 (second run 85), no better than the 87 before, and the Performance target of 90 is still missed.** Rendering fell from 1.2–1.5 s to about 70 ms and Speed Index improved, but TBT stays at 500 ms because FCP (0.8 s) comes before the page-wide layout work. The local-preview score of 99 was partly an artifact of a later FCP there, so local numbers should not be used for this target. Next idea: `content-visibility: auto` on below-the-fold sections, measured on the live site (see `DEPLOYMENT.md`).
 - **Worker CPU measured** (dashboard, last 24 h, 90 invocations, 0 errors): P50 1.41 ms, P90 2.85 ms, P99 4.01 ms, short peak near 9 ms on the P999 chart (cause not identified) against the 10 ms limit. Recorded as a **watch item** with a re-check plan in `docs/DEPLOYMENT.md`.
-- **Phase 9 is closed.** Everything the brief asked for in Phase 9 was done, with these results against the brief's targets: sign-in times **met**; smoke checks **met** (12 of 12, twice); Lighthouse Accessibility, Best Practices and SEO **met**; Lighthouse Performance **missed** (86 against 90); Worker CPU **under the limit** with a watch item.
+- **Phase 9 is closed.** Everything planned for Phase 9 was done, with these results against the targets I set: sign-in times **met**; smoke checks **met** (12 of 12, twice); Lighthouse Accessibility, Best Practices and SEO **met**; Lighthouse Performance **missed** (86 against 90); Worker CPU **under the limit** with a watch item.
 - **Carried forward (not blocking):** the Lighthouse Performance score of 90 (next idea: `content-visibility: auto`, measured live); the CPU watch item; Austin's click-through on a real phone; Phase 10 (README, GitHub, link preview) needs its own approvals. (The throw-away timing account was deleted by Austin; a count afterwards showed 0.)
 - `docs/FREE-TIER.md`: the Workers Logs row now has the terms that apply from 1 Dec 2026 (Free: 0.5 GB/day, 7 days, ingestion stops at the limit, nothing billed), plus a section on what the first deploy showed.
 
@@ -74,7 +75,7 @@
 - `0002_demo.sql`: `create_demo_workspace()` (fictional seed, built inside Postgres) and `cleanup_expired()` (one-statement cron cleanup in a safe order).
 - `db:migrate` / `db:check` scripts. A `Db` interface with Neon HTTP and PGlite implementations.
 - Neon project `doingall-v2` (AWS Singapore, **Postgres 18.7**) with a `dev` branch, migrated and checked.
-- Decision: Postgres 18 instead of the brief's 17 (the Neon project was created on 18; tests use PGlite 0.5.17 = 18.7).
+- Decision: Postgres 18 instead of the original plan's 17 (the Neon project was created on 18; tests use PGlite 0.5.17 = 18.7).
 
 ## Phase 1: scaffold and tooling (2026-11-25)
 - Vite 8 + React 19 + TypeScript 7 app with `@cloudflare/vite-plugin`; Hono Worker exposing only `GET /api/health`.
@@ -84,4 +85,4 @@
 - `wrangler.jsonc` with AI binding, 4 rate limiters, cron trigger, sampled observability; `AI_MODEL` placeholder `template-only`.
 
 ## Phase 0: setup (2026-11-24)
-- Repository, build brief, standing rules and verified free-tier limits.
+- Repository, project plan, working rules and verified free-tier limits.

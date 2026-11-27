@@ -106,7 +106,7 @@ The design keeps CPU low: bcrypt runs inside Postgres, lists are paginated, mult
 
 ### Neon compute (limit: 100 CU-hours a month)
 
-- **Assumed:** the smallest Free compute is 0.25 CU (the figure the brief uses), and Neon suspends it after 5 idle minutes. Each visit keeps it awake for about 10 minutes (about 5 minutes of use plus the 5-minute idle timer).
+- **Assumed:** the smallest Free compute is 0.25 CU (the figure the original plan used), and Neon suspends it after 5 idle minutes. Each visit keeps it awake for about 10 minutes (about 5 minutes of use plus the 5-minute idle timer).
 - **Worst case, no two visitors overlapping:** 50 visits × 10 min × 30 days = 250 h awake × 0.25 CU = **62.5 CU-hours/month**.
 - **Cron:** the 6-hourly cleanup wakes the database, so 4 wake-ups a day × 5 min ≈ 20 min/day ≈ **2.5 CU-hours/month**.
 - **Total, worst case: about 65 CU-hours a month (65% of the limit).** Real use should be lower because overlapping visits share one awake period. The worst case reaches 100 CU-hours at about **78 non-overlapping visitors a day**.
@@ -165,4 +165,4 @@ Everything below was **measured** against `https://doingall.austinyap0321.worker
 | 1 | 79 | 100 | 100 | 100 | 0.8 s | 0 | 730 ms |
 | 2 (better) | **87** | **100** | **100** | **100** | 1.1 s | 0 | 330 ms |
 
-Targets from the brief: Performance 90 or more, Accessibility 95 or more, Best Practices 95 or more, SEO 100. **Performance missed (87).** The cause was the hero animations: with reduced motion forced, two extra runs scored 92 and 95 and Rendering time fell from about 1.3 s to about 55 ms. A fix (animations on transform and opacity only) was deployed afterwards as version `78ec0342…`. It removed the rendering cost (about 1.3 s to about 70 ms) but **did not raise the score**: live runs scored 86 and 85, still below 90, because about 500 ms of Total Blocking Time comes from laying out the whole page at once. Details and the next idea are in `DEPLOYMENT.md`.
+My targets: Performance 90 or more, Accessibility 95 or more, Best Practices 95 or more, SEO 100. **Performance missed (87).** The cause was the hero animations: with reduced motion forced, two extra runs scored 92 and 95 and Rendering time fell from about 1.3 s to about 55 ms. A fix (animations on transform and opacity only) was deployed afterwards as version `78ec0342…`. It removed the rendering cost (about 1.3 s to about 70 ms) but **did not raise the score**: live runs scored 86 and 85, still below 90, because about 500 ms of Total Blocking Time comes from laying out the whole page at once. Details and the next idea are in `DEPLOYMENT.md`.

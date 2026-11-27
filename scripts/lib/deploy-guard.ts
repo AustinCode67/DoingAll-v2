@@ -28,7 +28,7 @@ const SECRET_VAR_NAME = /(DATABASE|DB)_?URL|SECRET|TOKEN|PASSWORD|PRIVATE|API_?K
 
 /** The only Worker name this project may deploy to. */
 export const WORKER_NAME = 'doingall';
-/** v1 and other existing Workers that must never be targeted from this repo (CLAUDE.md rule 2). */
+/** v1 and other existing Workers that must never be targeted from this repo (project safety rule: never target the v1 Workers). */
 const PROTECTED_NAMES = ['doingall-portfolio', 'doingall-portfolio-staging', 'doingall-api', 'doingall-api-staging'];
 
 function* walk(dir: string): Generator<string> {

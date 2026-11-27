@@ -1,13 +1,12 @@
 // Deletes the users (and their workspaces) that E2E runs created in the Neon dev branch.
-// Safety: refuses unless DATABASE_URL points at the dev endpoint, and only deletes users that
-// are demo users or use the e2e+…@example.test address. Never prints the connection string.
+// Safety: refuses unless DATABASE_URL points at the dev endpoint declared as E2E_DB_ENDPOINT in
+// .dev.vars (or the environment); see scripts/lib/e2e-target.ts and its test. It only deletes users
+// that are demo users or use the e2e+…@example.test address. Never prints the connection string.
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { neon } from '@neondatabase/serverless';
-import { DEFAULT_ENV_FILE, describeDatabaseUrl, readDatabaseUrl } from '../../scripts/lib/env.ts';
+import { DEFAULT_ENV_FILE, readDatabaseUrl } from '../../scripts/lib/env.ts';
+import { decideTeardown, readDeclaredEndpoint } from '../../scripts/lib/e2e-target.ts';
 import { CREATED_USERS_FILE } from './helpers.ts';
-
-/** Neon `dev` branch endpoint (an id, not a secret). Override with E2E_DB_ENDPOINT. */
-const DEV_ENDPOINT = process.env.E2E_DB_ENDPOINT ?? '<dev-endpoint-id>';
 
 export default async function globalTeardown(): Promise<void> {
   const ids = existsSync(CREATED_USERS_FILE)
@@ -22,9 +21,9 @@ export default async function globalTeardown(): Promise<void> {
     : [];
 
   const url = readDatabaseUrl(DEFAULT_ENV_FILE);
-  const target = describeDatabaseUrl(url);
-  if (!target.isNeon || target.endpoint !== DEV_ENDPOINT) {
-    console.warn(`[e2e teardown] Skipped: DATABASE_URL is endpoint ${target.endpoint}, not the dev endpoint ${DEV_ENDPOINT}. Test users left in place.`);
+  const decision = decideTeardown({ databaseUrl: url, declared: readDeclaredEndpoint(DEFAULT_ENV_FILE) });
+  if (!decision.allowed) {
+    console.warn(`[e2e teardown] Skipped: ${decision.reason} Test users left in place.`);
     return;
   }
 
