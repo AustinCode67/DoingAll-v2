@@ -32,7 +32,8 @@ export function rateLimit(name: LimiterName, key: (c: Context<AppEnv>) => string
       console.warn(JSON.stringify({ event: 'rate_limiter_missing', limiter: name }));
     } else {
       try {
-        allowed = (await limiter.limit({ key: key(c) })).success;
+        // Block only on an explicit "no". Anything else (a malformed answer included) fails open.
+        allowed = (await limiter.limit({ key: key(c) }))?.success !== false;
       } catch {
         console.warn(JSON.stringify({ event: 'rate_limiter_error', limiter: name }));
       }

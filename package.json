@@ -26,8 +26,12 @@
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run check:bundle",
     "check:bundle": "node scripts/check-bundle.ts",
     "og:image": "node scripts/make-og-image.ts",
-    "deploy:dry": "vite build && wrangler deploy --dry-run",
-    "deploy": "vite build && wrangler deploy"
+    "deploy:guard": "node scripts/deploy-guard.ts",
+    "deploy:dry": "vite build && node scripts/deploy-guard.ts && wrangler deploy --dry-run",
+    "deploy": "vite build && node scripts/deploy-guard.ts && wrangler deploy",
+    "db:target": "node scripts/db-target.ts",
+    "smoke": "node scripts/smoke.ts",
+    "timing": "node scripts/login-timing.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "1.2.1",
